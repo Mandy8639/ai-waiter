@@ -46,6 +46,9 @@ describe("restaurant AI switches", () => {
       ["src/lib/menu-import/suggest-actions.ts", '"owner_tools"'],
       ["src/lib/nutrition/actions.ts", '"owner_tools"'],
       ["src/lib/translations/actions.ts", '"owner_tools"'],
+      // Growth Suite A3's drafted apology, in the sweep and on the hub.
+      ["src/lib/automations/apology-draft.ts", '"owner_tools"'],
+      ["src/lib/automations/review-actions.ts", '"owner_tools"'],
     ];
     for (const [file, feature] of checks) {
       const source = readFileSync(file, "utf8");

@@ -8,6 +8,8 @@ import { sendWithResend } from "@/lib/email/resend";
 import { renderRecoveryApology } from "@/lib/email/templates";
 import type { AutomationToggleState } from "@/lib/guests/capture-actions";
 import { draftApology } from "./apology-draft";
+import { isAiFeatureAllowed } from "@/lib/admin/restaurant-switches";
+import { switchedOffMessage } from "@/lib/admin/restaurant-switches-core";
 import { APOLOGY_MAX, normalizeApologyText } from "./review-core";
 import { unsubscribeLinks } from "@/lib/guests/unsubscribe-core";
 
@@ -96,6 +98,10 @@ export async function redraftRecoveryApology(
     "manager",
   ]);
   if (!auth.ok) return { ok: false, error: auth.error };
+  // Admin Phase 6: Tableside can switch a restaurant's AI tools off.
+  if (!(await isAiFeatureAllowed(restaurantId, "owner_tools"))) {
+    return { ok: false, error: switchedOffMessage("owner_tools") };
+  }
   const supabase = auth.context.supabase;
   const from = supabase.from.bind(supabase) as unknown as (table: string) => {
     select: (columns: string) => {
