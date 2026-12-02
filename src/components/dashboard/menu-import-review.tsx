@@ -9,7 +9,13 @@ import {
   saveImportReview,
   type MenuImportState,
 } from "@/lib/menu-import/actions";
-import { findPriceConflicts } from "@/lib/menu-import/price-conflicts";
+import {
+  findMenuMatches,
+  findPriceConflicts,
+  type ExistingDish,
+} from "@/lib/menu-import/price-conflicts";
+
+const NO_DISHES: ExistingDish[] = [];
 
 export interface ReviewRow {
   id: string;
@@ -36,10 +42,13 @@ export function MenuImportReview({
   restaurantId,
   importId,
   initialRows,
+  existingDishes = NO_DISHES,
 }: {
   restaurantId: string;
   importId: string;
   initialRows: ReviewRow[];
+  /** Dishes already on the menu, to flag a second copy (findMenuMatches). */
+  existingDishes?: ExistingDish[];
 }) {
   const [rows, setRows] = useState<ReviewRow[]>(initialRows);
   const [saving, startSaving] = useTransition();
@@ -53,6 +62,13 @@ export function MenuImportReview({
   const included = rows.filter((r) => r.include);
   const blocking = included.filter((r) => r.price === null);
   const conflicts = useMemo(() => findPriceConflicts(rows), [rows]);
+  const onMenu = useMemo(
+    () => findMenuMatches(rows, existingDishes),
+    [rows, existingDishes],
+  );
+  const onMenuAtOtherPrice = [...onMenu.values()].filter(
+    (m) => !m.samePrice,
+  ).length;
 
   const categories = useMemo(
     () => [...new Set(rows.map((r) => r.categoryName))],
@@ -119,6 +135,24 @@ export function MenuImportReview({
         </Alert>
       )}
 
+      {onMenu.size > 0 && (
+        <Alert>
+          <AlertDescription>
+            <strong>
+              {onMenu.size === 1
+                ? "1 dish here is already on your menu"
+                : `${onMenu.size} dishes here are already on your menu`}
+              {onMenuAtOtherPrice > 0
+                ? ` (${onMenuAtOtherPrice} at a different price)`
+                : ""}
+              , marked below.
+            </strong>{" "}
+            Adding one again makes a second copy on your menu. Untick it to keep
+            your menu as it is, or leave it ticked if you really mean two.
+          </AlertDescription>
+        </Alert>
+      )}
+
       {commitState.error && (
         <Alert variant="destructive">
           <AlertDescription>{commitState.error}</AlertDescription>
@@ -139,6 +173,7 @@ export function MenuImportReview({
                 .filter((r) => r.categoryName === category)
                 .map((row) => {
                   const otherPrices = conflicts.get(row.id);
+                  const menuMatch = onMenu.get(row.id);
                   return (
                     <li
                       key={row.id}
@@ -195,6 +230,13 @@ export function MenuImportReview({
                         >
                           Also listed in this section at{" "}
                           {otherPrices.map((p) => p.toFixed(2)).join(" and ")}.
+                        </p>
+                      )}
+                      {menuMatch && (
+                        <p className="text-warning-foreground pl-6 text-xs">
+                          {menuMatch.samePrice
+                            ? `Already on your menu in this section, at the same price (${menuMatch.existingPrice.toFixed(2)}). Untick to avoid a second copy.`
+                            : `Already on your menu in this section at ${menuMatch.existingPrice.toFixed(2)} — this would add a second one${row.price !== null ? ` at ${row.price.toFixed(2)}` : ""}. Untick to keep your current price.`}
                         </p>
                       )}
                     </li>

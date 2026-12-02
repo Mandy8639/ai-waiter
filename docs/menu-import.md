@@ -53,6 +53,17 @@ The same name in two _different_ sections (a $7 appetizer and a $17 entree) is t
 conflict, and is never flagged. Imports already sitting in review from before this change have
 lost their second price; re-import those photos to see both.
 
+### A dish that's already on the menu (2026-12-02)
+
+The other half of the same problem: importing a board that includes a dish the menu already has
+adds a second copy (a "-2" slug) — at a different price, that's the board disagreeing with the menu,
+and nobody saw it. The review screen now marks those rows ("Already on your menu in this section at
+18.00 — this would add a second one at 19.00. Untick to keep your current price.") with a summary at
+the top, matched by section and name the same way as above (`findMenuMatches()` in
+`price-conflicts.ts`). It is a flag, not a block: `commit_menu_import()` still allows it, because
+re-importing a section on purpose is legitimate (tests/integration/db/menu-imports.test.ts pins
+that), so the person reviewing decides.
+
 `menu_import_items.price` being nullable where `menu_items.price` is `NOT NULL` is the whole point
 of a separate staging table: "the board gives no price" must be _representable_ before it can be
 resolved.
