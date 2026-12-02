@@ -18,6 +18,8 @@ export async function sendWithResend(options: {
   to: string;
   message: EmailMessage;
   idempotencyKey: string;
+  /** Extra email headers, e.g. List-Unsubscribe on a guest's email. */
+  headers?: Record<string, string>;
   endpoint?: string;
   timeoutMs?: number;
 }): Promise<ProviderResult> {
@@ -39,6 +41,7 @@ export async function sendWithResend(options: {
         subject: options.message.subject,
         html: options.message.html,
         text: options.message.text,
+        ...(options.headers ? { headers: options.headers } : {}),
       }),
       signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
     });

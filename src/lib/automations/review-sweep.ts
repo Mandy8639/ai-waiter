@@ -7,6 +7,7 @@ import { sendWithResend } from "@/lib/email/resend";
 import { renderReviewRequest } from "@/lib/email/templates";
 import { draftApology } from "./apology-draft";
 import { routeReviewRequest, templateApology } from "./review-core";
+import { unsubscribeLinks } from "@/lib/guests/unsubscribe-core";
 
 /**
  * The review sweep (Growth Suite A3), the I/O half: one call to
@@ -184,6 +185,14 @@ export async function runReviewRequestSweep(): Promise<ReviewSweepRun> {
         continue;
       }
 
+      // Every guest email carries its way out (20261209090000).
+      const { data: token } = await rpc("guest_unsubscribe_token_for_send", {
+        p_send_id: row.send_id,
+      });
+      const links =
+        typeof token === "string"
+          ? unsubscribeLinks(config.appUrl, token)
+          : null;
       const result = await sendWithResend({
         apiKey: config.apiKey,
         from: config.from,
@@ -192,7 +201,9 @@ export async function runReviewRequestSweep(): Promise<ReviewSweepRun> {
           restaurantName: row.restaurant_name,
           guestName: row.guest_name,
           reviewUrl: row.review_url,
+          unsubscribeUrl: links?.pageUrl ?? null,
         }),
+        headers: links?.headers,
         // The send row is the once-per-visit claim; Resend drops a repeat
         // of the same key, so a crash between send and record can't
         // produce a second copy either.

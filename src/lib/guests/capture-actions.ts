@@ -118,6 +118,9 @@ export async function submitGuestCapture(input: {
         issued.email_consent &&
         input.restaurantSlug
       ) {
+        // The guest's own unsubscribe link (20261209090000); their own
+        // session is what entitles this request to it.
+        const { data: token } = await rpc("my_guest_unsubscribe_token", {});
         const sent = await sendWelcomeRewardEmail({
           to: issued.guest_email,
           guestName: parsed.value.name,
@@ -126,6 +129,7 @@ export async function submitGuestCapture(input: {
           code: issued.code,
           rewardLabel: issued.reward_label,
           expiresAt: issued.expires_at,
+          unsubscribeToken: typeof token === "string" ? token : null,
         });
         emailed = sent.sent;
       }

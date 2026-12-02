@@ -56,6 +56,8 @@ const SERVER_ONLY = [
   "kitchen_late_orders",
   // Monday digest (20261208090000): one restaurant's week, for the cron.
   "get_weekly_digest",
+  // Guest unsubscribe (20261209090000): the sweep's lookup of a guest's link.
+  "guest_unsubscribe_token_for_send",
 ];
 
 /** Signed-in callers only; each checks its caller inside as well. */
@@ -159,6 +161,9 @@ const SIGNED_IN_ONLY = [
   "set_my_guest_alert_email",
   // Monday digest (20261208090000): the caller's own row only.
   "set_my_weekly_digest_email",
+  // Guest unsubscribe (20261209090000): the caller's own captured guest's
+  // token, for their own welcome email.
+  "my_guest_unsubscribe_token",
   // AI waiter watchdog (20261206090000): logs against the caller's own
   // active session only, capped per session.
   "record_ai_waiter_incident",
@@ -230,6 +235,11 @@ const SIGNED_IN_ONLY = [
  *   by the {anon, authenticated} SELECT policies on the menu tables, so the
  *   public menu cannot load without them. Each returns one boolean about
  *   whether something is published.
+ * - guest_unsubscribe_preview, unsubscribe_guest_email: the unsubscribe
+ *   link in a guest's email (20261209090000). A guest has no account, so
+ *   the link's random per-guest token is the whole credential; all it can
+ *   do is stop that guest's email from that restaurant (and show the
+ *   restaurant's name). Unknown tokens are throttled platform-wide.
  *
  * Every other public function is refused to anon (reviewed 2026-10-17).
  * Never add to this list without the same kind of reason.
@@ -251,6 +261,8 @@ const ANON_BY_DESIGN = [
   "get_special_hours_today",
   "is_menu_item_publicly_visible",
   "is_restaurant_publicly_active",
+  "guest_unsubscribe_preview",
+  "unsubscribe_guest_email",
 ];
 
 describe("function EXECUTE grants", () => {
