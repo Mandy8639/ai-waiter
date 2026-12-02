@@ -283,7 +283,8 @@ async function loadOrders(
       client
         .from("order_items")
         .select(
-          "id, order_id, quantity, item_name, line_total, station_id, spice_preference, notes, created_at",
+          // reward_code: 20261204090000, newer than database.types.ts.
+          "id, order_id, quantity, item_name, line_total, station_id, spice_preference, notes, reward_code, created_at" as "id, order_id, quantity, item_name, line_total, station_id, spice_preference, notes, created_at",
         )
         .in(
           "order_id",
@@ -315,7 +316,7 @@ async function loadOrders(
     adjustments
       .filter((a) => a.order_item_id === itemId && a.kind === kind)
       .reduce((sum, a) => sum + (a.quantity ?? 0), 0);
-  const items = (itemRows ?? []) as {
+  const items = (itemRows ?? []) as unknown as {
     id: string;
     order_id: string;
     quantity: number;
@@ -324,6 +325,7 @@ async function loadOrders(
     station_id: string | null;
     spice_preference: string | null;
     notes: string | null;
+    reward_code: string | null;
   }[];
   const { data: modifierRows } =
     items.length > 0
@@ -390,6 +392,7 @@ async function loadOrders(
           modifiers: modifiersByItem.get(i.id) ?? [],
           spicePreference: i.spice_preference,
           notes: i.notes,
+          rewardCode: i.reward_code,
         })),
     };
   });

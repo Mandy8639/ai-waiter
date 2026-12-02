@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicMenus } from "@/lib/menus/queries";
 import { onNowFilter } from "@/lib/menus/core";
+import { pickRewardDiscount, type RewardOffer } from "@/lib/guests/reward-core";
 
 export interface CartLineModifier {
   id: string;
@@ -12,6 +13,8 @@ export interface CartLineModifier {
 export interface CartLine {
   id: string;
   menuItemId: string;
+  /** The dish's category, for reward eligibility; null when the dish is gone. */
+  categoryId: string | null;
   menuItemName: string;
   menuItemImageUrl: string | null;
   quantity: number;
@@ -27,6 +30,16 @@ export interface CartLine {
   stillAvailable: boolean;
 }
 
+/** A welcome-reward code attached to this cart (Growth Suite A2), priced for display. */
+export interface CartReward {
+  code: string;
+  rewardLabel: string;
+  /** What will come off at submit; 0 while nothing in the cart is eligible. */
+  discount: number;
+  /** False when the code is attached but no line in the cart is one it covers. */
+  eligible: boolean;
+}
+
 export interface CartSummary {
   lines: CartLine[];
   subtotal: number;
@@ -34,6 +47,8 @@ export interface CartSummary {
   taxAmount: number;
   total: number;
   hasUnavailableItems: boolean;
+  /** Display-only: submit_order() re-prices the reward authoritatively. */
+  reward: CartReward | null;
 }
 
 /** Lightweight count for the persistent cart badge — avoids the full joined read on every page. */
@@ -82,6 +97,7 @@ export async function getCart(
     taxAmount: 0,
     total: 0,
     hasUnavailableItems: false,
+    reward: null,
   };
 
   const { data: restaurant } = await supabase
@@ -141,6 +157,7 @@ export async function getCart(
     return {
       id: item.id,
       menuItemId: item.menu_item_id,
+      categoryId: info?.categoryId ?? null,
       menuItemName: info?.name ?? "Item no longer available",
       menuItemImageUrl: info?.imageUrl ?? null,
       quantity: item.quantity,
@@ -159,12 +176,74 @@ export async function getCart(
   const total = subtotal + taxAmount;
   const hasUnavailableItems = lines.some((line) => !line.stillAvailable);
 
-  return { lines, subtotal, taxRate, taxAmount, total, hasUnavailableItems };
+  // Growth Suite A2: a welcome code riding on this cart, priced with
+  // the same rule submit_order() applies (reward-core.ts) so what the
+  // guest sees here is what the order will say. The database remains
+  // authoritative: it re-validates and re-prices at submit, against
+  // live menu prices rather than these snapshots.
+  const reward = await getCartReward(supabase, lines);
+
+  return {
+    lines,
+    subtotal,
+    taxRate,
+    taxAmount,
+    total,
+    hasUnavailableItems,
+    reward,
+  };
+}
+
+type RewardRpc = (fn: string) => Promise<{ data: unknown; error: unknown }>;
+
+async function getCartReward(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  lines: CartLine[],
+): Promise<CartReward | null> {
+  const { data, error } = await (
+    supabase.rpc.bind(supabase) as unknown as RewardRpc
+  )("guest_reward_state");
+  if (error || !Array.isArray(data) || !data[0]) return null;
+  const row = data[0] as {
+    attached_code: string | null;
+    attached_reward_label: string | null;
+    attached_reward_kind: "dish" | "category_cap" | null;
+    attached_menu_item_id: string | null;
+    attached_category_id: string | null;
+    attached_cap_amount: number | string | null;
+  };
+  if (!row.attached_code) return null;
+
+  const offer: RewardOffer = {
+    kind: row.attached_reward_kind ?? "dish",
+    menuItemId: row.attached_menu_item_id,
+    categoryId: row.attached_category_id,
+    capAmount:
+      row.attached_cap_amount != null ? Number(row.attached_cap_amount) : null,
+  };
+  const picked = pickRewardDiscount(
+    lines
+      .filter((line) => line.stillAvailable)
+      .map((line) => ({
+        cartItemId: line.id,
+        menuItemId: line.menuItemId,
+        categoryId: line.categoryId ?? "",
+        unitPrice: line.unitPrice + line.modifiersPrice,
+      })),
+    offer,
+  );
+  return {
+    code: row.attached_code,
+    rewardLabel: row.attached_reward_label ?? "Welcome reward",
+    discount: picked?.amount ?? 0,
+    eligible: picked !== null,
+  };
 }
 
 export interface LineMenuInfo {
   name: string;
   imageUrl: string | null;
+  categoryId: string;
   /** Off the menu right now counts as unavailable: the order would be refused (ORDER_ITEM_NOT_SERVED_NOW), so the cart says so first. */
   stillAvailable: boolean;
 }
@@ -196,6 +275,7 @@ export async function getLineMenuInfo(
       {
         name: m.name,
         imageUrl: m.image_url,
+        categoryId: m.category_id,
         stillAvailable: m.is_available && (!onNow || onNow.has(m.category_id)),
       },
     ]),

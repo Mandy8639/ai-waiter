@@ -31,6 +31,8 @@ export interface PrintOrderItem {
   modifiers: string[];
   spicePreference: string | null;
   notes: string | null;
+  /** The welcome-reward code redeemed on this line, when it was (Growth Suite A2). */
+  rewardCode?: string | null;
 }
 
 export interface PrintOrder {
@@ -117,6 +119,8 @@ export function kitchenTicketDoc(
       lines.push(text(`   * ${SPICE_LABELS[item.spicePreference]}`));
     }
     if (item.notes) lines.push(text(`   ! ${item.notes}`, { bold: true }));
+    if (item.rewardCode)
+      lines.push(text(`   FREE — welcome code ${item.rewardCode}`));
   }
 
   if (order.customerNote) {
