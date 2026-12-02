@@ -225,6 +225,13 @@ export async function updateEmailPreferences(
   if (guestAlerts.error)
     return { error: "Couldn't save your email settings. Please try again." };
 
+  const weeklyDigest = await rpc("set_my_weekly_digest_email", {
+    target_restaurant_id: restaurantId,
+    p_enabled: toBoolean(formData.get("emailWeeklyDigest")),
+  });
+  if (weeklyDigest.error)
+    return { error: "Couldn't save your email settings. Please try again." };
+
   revalidatePath("/dashboard/settings");
   return { success: true };
 }

@@ -54,6 +54,8 @@ const SERVER_ONLY = [
   // internal finder behind it.
   "claim_kitchen_delays",
   "kitchen_late_orders",
+  // Monday digest (20261208090000): one restaurant's week, for the cron.
+  "get_weekly_digest",
 ];
 
 /** Signed-in callers only; each checks its caller inside as well. */
@@ -155,6 +157,8 @@ const SIGNED_IN_ONLY = [
   // Kitchen-delay alerts (20261207090000): members of that restaurant only.
   "get_late_kitchen_orders",
   "set_my_guest_alert_email",
+  // Monday digest (20261208090000): the caller's own row only.
+  "set_my_weekly_digest_email",
   // AI waiter watchdog (20261206090000): logs against the caller's own
   // active session only, capped per session.
   "record_ai_waiter_incident",
