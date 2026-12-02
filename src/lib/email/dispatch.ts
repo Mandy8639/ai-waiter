@@ -543,6 +543,7 @@ export async function alertGuestRecovery(options: {
   comment: string | null;
   orderNumber: number;
   draft: string;
+  reviewHeld?: boolean;
 }): Promise<EmailReport | null> {
   const config = emailConfig();
   if (!config) return null;
@@ -560,6 +561,7 @@ export async function alertGuestRecovery(options: {
         comment: options.comment,
         orderNumber: options.orderNumber,
         draft: options.draft,
+        reviewHeld: options.reviewHeld,
         alertUrl: `${config.appUrl}/dashboard/automations#alert-${options.alertId}`,
         settingsUrl: `${config.appUrl}/dashboard/settings`,
       }),

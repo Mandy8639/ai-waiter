@@ -146,6 +146,9 @@ export async function runReviewRequestSweep(): Promise<ReviewSweepRun> {
           comment: row.feedback_comment,
           orderNumber: row.order_number,
           draft: draft.text,
+          // A late rating (20261211090000): its review ask was already
+          // decided, so the email mustn't say it's on hold.
+          reviewHeld: row.reason !== "late_feedback",
         });
         continue;
       }

@@ -314,6 +314,37 @@ describe("the emails", () => {
   });
 });
 
+describe("a late rating's alert (20261211090000)", () => {
+  it("doesn't claim anything is on hold when the ask already went", () => {
+    const base = {
+      restaurantName: "Nashta",
+      guestName: "Mary",
+      rating: 1,
+      comment: null,
+      orderNumber: 7,
+      draft: "We're sorry.",
+      alertUrl: "https://tableside.menu/dashboard/automations#alert-1",
+      settingsUrl: "https://tableside.menu/dashboard/settings",
+    };
+    const late = renderGuestRecoveryAlert({ ...base, reviewHeld: false });
+    expect(late.text).toMatch(/nothing is on hold/);
+    expect(late.text).not.toMatch(/is held until/);
+    const held = renderGuestRecoveryAlert(base);
+    expect(held.text).toMatch(
+      /is held until you send an apology or release it/,
+    );
+  });
+
+  it("the sweep tells the alert email which kind it is", () => {
+    const source = readFileSync(
+      path.resolve("src/lib/automations/review-sweep.ts"),
+      "utf8",
+    );
+    expect(source).toContain('reviewHeld: row.reason !== "late_feedback"');
+    expect(sendReasonLabel("late_feedback")).not.toBe("late_feedback");
+  });
+});
+
 describe("the boundary around the review sweep", () => {
   function sourceFiles(dir: string): string[] {
     return readdirSync(dir).flatMap((name) => {
