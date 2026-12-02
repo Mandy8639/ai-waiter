@@ -40,6 +40,12 @@ export const createReservationSchema = z.object({
 
 export type CreateReservationInput = z.infer<typeof createReservationSchema>;
 
+/** Moving a booking (20261210090000): a time, and for a confirmed booking optionally a different table. */
+export const rescheduleReservationSchema = z.object({
+  tableId: z.uuid("Choose a table.").optional(),
+  reservationTime: reservationTimeSchema,
+});
+
 export const updateReservationDetailsSchema = z.object({
   customerName: z.string().trim().min(1, "Enter the customer's name."),
   customerPhone: z.string().trim().min(1, "Enter the customer's phone number."),

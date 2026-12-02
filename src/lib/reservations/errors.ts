@@ -31,6 +31,8 @@ const RESERVATION_MESSAGES: Record<string, string> = {
   // instead of naming a rule.
   RESERVATION_RESTAURANT_NOT_FOUND: "We couldn't find that restaurant.",
   RESERVATION_TIME_IN_PAST: "Choose a time in the future.",
+  RESERVATION_NOT_RESCHEDULABLE:
+    "Only an upcoming booking or a booking request can be moved.",
   RESERVATION_TIME_TOO_FAR: "Choose a date within the next year.",
   RESERVATION_PARTY_TOO_LARGE:
     "That's a large party — please call the restaurant so they can plan for you.",

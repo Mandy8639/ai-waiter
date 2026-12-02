@@ -131,3 +131,28 @@ export function formatReservationTime(
     timeZoneName: "short",
   });
 }
+
+/**
+ * A stored instant as the "YYYY-MM-DDTHH:mm" wall clock a
+ * datetime-local input shows, in the restaurant's zone — the default for
+ * the reschedule form (20261210090000). The inverse of
+ * zonedWallClockToUtc() to the minute.
+ */
+export function utcToZonedWallClock(
+  isoString: string,
+  timeZone: string,
+): string | null {
+  const instant = new Date(isoString);
+  if (Number.isNaN(instant.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: resolveTimeZone(timeZone),
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(instant);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}

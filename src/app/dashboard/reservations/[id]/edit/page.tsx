@@ -3,7 +3,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReservationForm } from "@/components/reservations/reservation-form";
 import { createClient } from "@/lib/supabase/server";
 import { requireCurrentRestaurant } from "@/lib/restaurants/require-current-restaurant";
-import { updateReservationDetails } from "@/lib/reservations/actions";
+import {
+  rescheduleReservation,
+  updateReservationDetails,
+} from "@/lib/reservations/actions";
+import { RescheduleForm } from "@/components/reservations/reschedule-form";
+import { utcToZonedWallClock } from "@/lib/reservations/timezone";
 
 export const metadata = {
   title: "Edit reservation — Tableside",
@@ -21,7 +26,7 @@ export default async function EditReservationPage({
   const { data: reservation } = await supabase
     .from("reservations")
     .select(
-      "id, customer_name, customer_phone, customer_email, party_size, notes",
+      "id, customer_name, customer_phone, customer_email, party_size, notes, status, table_id, reservation_time",
     )
     .eq("id", id)
     .eq("restaurant_id", restaurant.id)
@@ -31,15 +36,62 @@ export default async function EditReservationPage({
     notFound();
   }
 
+  // Moving a booking (20261210090000): upcoming bookings and requests only.
+  const movable =
+    reservation.status === "confirmed" || reservation.status === "pending";
+  const { data: tables } =
+    movable && reservation.status === "confirmed"
+      ? await supabase
+          .from("tables")
+          .select(
+            "id, table_number, display_name, kind" as "id, table_number, display_name",
+          )
+          .eq("restaurant_id", restaurant.id)
+          .eq("is_active", true)
+          .order("table_number")
+      : { data: null };
+
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">
         Edit reservation
       </h1>
-      <p className="text-muted-foreground -mt-4 text-sm">
-        Table and date/time can&apos;t be changed here — cancel and create a new
-        reservation to reschedule.
-      </p>
+      {movable && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Move booking</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RescheduleForm
+              action={rescheduleReservation.bind(
+                null,
+                restaurant.id,
+                reservation.id,
+              )}
+              tables={
+                tables
+                  ? tables
+                      .filter(
+                        (t) => (t as { kind?: string }).kind !== "counter",
+                      )
+                      .map((t) => ({
+                        id: t.id,
+                        label: t.display_name || `Table ${t.table_number}`,
+                      }))
+                  : undefined
+              }
+              currentTableId={reservation.table_id}
+              currentTime={
+                utcToZonedWallClock(
+                  reservation.reservation_time,
+                  restaurant.timezone,
+                ) ?? ""
+              }
+              timeZone={restaurant.timezone}
+            />
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Customer details</CardTitle>

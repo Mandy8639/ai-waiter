@@ -764,3 +764,81 @@ ${reason} Change email settings: ${data.settingsUrl}
 `,
   };
 }
+
+// Reservation reminders and the no-show follow-up (20261210090000) ------------------
+
+export interface ReservationReminderData {
+  restaurantName: string;
+  guestName: string;
+  /** "Fri, Dec 4, 7:30 PM EST" — in the restaurant's own clock. */
+  whenLabel: string;
+  partySize: number;
+  /** The restaurant's public page, for directions and the menu. */
+  restaurantUrl: string;
+}
+
+/**
+ * The day-before reminder: transactional, for a booking the guest made
+ * with this email. One per booking time — a reschedule gets a fresh one.
+ * It tells the guest to phone to change it rather than inventing a
+ * self-service flow that doesn't exist.
+ */
+export function renderReservationReminder(
+  data: ReservationReminderData,
+): EmailMessage {
+  const first = data.guestName.trim().split(/\s+/)[0] || "there";
+  const party = plural(data.partySize, "person", "people");
+  const lines = [
+    `Hi ${first},`,
+    `This is a reminder of your table at ${data.restaurantName}: ${data.whenLabel}, for ${party}.`,
+    "If your plans have changed, please let the restaurant know so they can give the table to someone else.",
+  ];
+  const footer = `You got this email because you booked a table at ${data.restaurantName} with this address.`;
+  return {
+    subject: `Reminder: ${data.restaurantName}, ${data.whenLabel}`,
+    html: guestLayout({
+      heading: `See you soon at ${data.restaurantName}`,
+      bodyHtml:
+        lines.map(paragraph).join("") +
+        button(data.restaurantUrl, "See the menu"),
+      footer,
+    }),
+    text: [...lines, "", `Menu: ${data.restaurantUrl}`, "", footer].join("\n"),
+  };
+}
+
+export interface NoShowFollowupData {
+  restaurantName: string;
+  guestName: string;
+  /** The booking that was missed, in the restaurant's clock. */
+  whenLabel: string;
+  /** The restaurant's booking page. */
+  rebookUrl: string;
+}
+
+/**
+ * The one follow-up after a missed booking — only for a guest who ticked
+ * the separate "it's OK to email me if I miss it" box. Warm, no blame,
+ * no fee talk, no incentive.
+ */
+export function renderNoShowFollowup(data: NoShowFollowupData): EmailMessage {
+  const first = data.guestName.trim().split(/\s+/)[0] || "there";
+  const lines = [
+    `Hi ${first},`,
+    `We missed you at ${data.restaurantName} (${data.whenLabel}). We hope everything's all right.`,
+    "If you'd still like to come, you can book another time whenever suits you.",
+  ];
+  const footer = `You got this email because, when you booked at ${data.restaurantName}, you said it was OK to email you once if you couldn't make it. We won't send another.`;
+  return {
+    subject: `We missed you at ${data.restaurantName}`,
+    html: guestLayout({
+      heading: `We missed you at ${data.restaurantName}`,
+      bodyHtml:
+        lines.map(paragraph).join("") + button(data.rebookUrl, "Book again"),
+      footer,
+    }),
+    text: [...lines, "", `Book again: ${data.rebookUrl}`, "", footer].join(
+      "\n",
+    ),
+  };
+}

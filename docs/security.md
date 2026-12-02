@@ -595,6 +595,27 @@ function and a raw `UPDATE` that bypasses it, the immutable-fields trigger rejec
 `reservation_time` change, and RLS excluding both non-members and the kitchen role from any
 visibility into the table.
 
+### Reminders, the no-show follow-up and rescheduling (20261210090000)
+
+- **Rescheduling.** `reschedule_reservation()` moves a confirmed booking's time and/or table, or a
+  pending request's time, through the same 90-minute double-booking check as
+  `create_reservation()` (excluding the booking itself, under the same per-table lock). Front of
+  house of that restaurant only. It is the only path that can change a booking's time or table: the
+  immutability trigger refuses every other change and lets one through only when the function has
+  set `app.reservation_reschedule` for its own transaction — and no client can write
+  `reservations` at all (RLS grants SELECT only).
+- **Reminders** are transactional: one email to a confirmed booking's address, between 26 and 2
+  hours before it, logged in `reservation_messages` once per (booking, kind, booking time) — a
+  rescheduled booking gets one for its new time.
+- **The no-show follow-up is opt-in** by its own checkbox (`followup_consent_at`, set by the guest
+  who requested the booking or by front of house recording what a phoning guest said, through
+  `set_reservation_followup_consent()`). One email after a booking is marked no-show, never to a
+  guest who has unsubscribed from that restaurant's email (logged as skipped, `unsubscribed`).
+- Sent by the hourly guest-messages sweep (`/api/cron/review-requests`, secret-checked), whose
+  scheduler gate `review_requests_due()` now also opens for a due reservation message.
+  `claim_reservation_messages()` / `record_reservation_message()` are service role only; with no
+  email configured each due message is logged as skipped (`email_not_configured`).
+
 ## Payments — (phase 1 implemented)
 
 Money routing is **Stripe Connect with direct charges** onto each restaurant's own connected

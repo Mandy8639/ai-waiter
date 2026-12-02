@@ -127,6 +127,22 @@ export function ReservationForm({
         />
       </FormField>
 
+      {tables && (
+        <label className="text-muted-foreground flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="followupConsent"
+            className="mt-0.5"
+            disabled={isPending}
+          />
+          <span>
+            The guest agreed to one follow-up email if they miss the booking (to
+            help them rebook). A reminder email is sent the day before either
+            way when there&apos;s an email address.
+          </span>
+        </label>
+      )}
+
       <FormField id="partySize" label="Party size" errors={errors.partySize}>
         <Input
           id="partySize"

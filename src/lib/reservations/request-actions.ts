@@ -121,7 +121,25 @@ export async function requestReservation(
     return { error: parseReservationError(error.message) };
   }
 
+  const reservationId = (data as { id: string } | null)?.id;
+  // The separate no-show follow-up opt-in (20261210090000). Only with an
+  // email to send it to; best-effort — the booking request stands either way.
+  if (
+    reservationId &&
+    parsed.data.customerEmail &&
+    formData.get("followupConsent") === "on"
+  ) {
+    const rpc = supabase.rpc.bind(supabase) as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ error: unknown }>;
+    await rpc("set_reservation_followup_consent", {
+      p_reservation_id: reservationId,
+      p_consent: true,
+    });
+  }
+
   revalidatePath(`/dashboard/reservations`);
 
-  return { reservationId: (data as { id: string } | null)?.id };
+  return { reservationId };
 }
