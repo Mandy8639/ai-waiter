@@ -8,6 +8,7 @@ import {
   isSafeNotificationUrl,
   orderPayload,
   orderRingPayload,
+  kitchenDelayPayload,
   tableRequestPayload,
   type PushEventKind,
   type PushPayload,
@@ -342,6 +343,7 @@ async function notifyOrder(orderId: string) {
 export async function ringPendingOrders(): Promise<{
   rung: number;
   stopped: number;
+  late: number;
   skipped?: "not_configured";
 }> {
   const admin = createAdminClient();
@@ -350,9 +352,14 @@ export async function ringPendingOrders(): Promise<{
   // ringing. Claimed (and stamped) even when FCM is off, so they don't
   // keep the scheduler awake.
   const stopped = await stopHandledOrders(admin);
+  const pushConfigured = configureVapid() || nativePlatforms().length > 0;
+  // Then the kitchen-delay alerts (20261207090000), claimed the same way
+  // whether or not push is set up, for the same reason; the dashboard and
+  // the kitchen board show late orders either way.
+  const late = await alertLateOrders(admin, pushConfigured);
 
-  if (!configureVapid() && nativePlatforms().length === 0) {
-    return { rung: 0, stopped, skipped: "not_configured" };
+  if (!pushConfigured) {
+    return { rung: 0, stopped, late, skipped: "not_configured" };
   }
   const rpc = admin.rpc as unknown as (
     name: string,
@@ -388,7 +395,50 @@ export async function ringPendingOrders(): Promise<{
       });
     }
   }
-  return { rung, stopped };
+  return { rung, stopped, late };
+}
+
+/** One push per late order, each claimed once by claim_kitchen_delays(). */
+async function alertLateOrders(
+  admin: ReturnType<typeof createAdminClient>,
+  send: boolean,
+): Promise<number> {
+  const rpc = admin.rpc as unknown as (
+    name: string,
+    args?: Record<string, unknown>,
+  ) => Promise<{
+    data: Array<{
+      order_id: string;
+      restaurant_id: string;
+      minutes_waiting: number;
+    }> | null;
+    error: { message: string } | null;
+  }>;
+  const { data, error } = await rpc.call(admin, "claim_kitchen_delays", {});
+  if (error) throw new Error(error.message);
+  if (!send) return 0;
+  let alerted = 0;
+  for (const claim of data ?? []) {
+    try {
+      const loaded = await loadOrderForPush(claim.order_id);
+      if (!loaded) continue;
+      await run(
+        "kitchen_delay",
+        loaded.order.id,
+        loaded.restaurantId,
+        kitchenDelayPayload(loaded.order, claim.minutes_waiting),
+        // claim_kitchen_delays() already claimed it.
+        { repeat: true },
+      );
+      alerted += 1;
+    } catch (failure) {
+      log("push_kitchen_delay_error", {
+        order_id: claim.order_id,
+        message: failure instanceof Error ? failure.message : String(failure),
+      });
+    }
+  }
+  return alerted;
 }
 
 type AdminClient = ReturnType<typeof createAdminClient>;
