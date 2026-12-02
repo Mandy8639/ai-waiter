@@ -10,6 +10,7 @@ import {
   updateReservationDetailsSchema,
   reservationStatusSchema,
   confirmReservationRequestSchema,
+  rescheduleReservationSchema,
 } from "./schema";
 import { parseReservationError } from "./errors";
 import { zonedWallClockToUtc } from "./timezone";
@@ -78,17 +79,95 @@ export async function createReservation(
     };
   }
 
-  const { error } = await auth.context.supabase.rpc("create_reservation", {
-    p_restaurant_id: restaurantId,
-    p_table_id: parsed.data.tableId,
-    p_customer_name: parsed.data.customerName,
-    p_customer_phone: parsed.data.customerPhone,
-    p_customer_email: parsed.data.customerEmail || null,
-    p_party_size: parsed.data.partySize,
-    p_reservation_time: reservationTimeUtc,
-    p_notes: parsed.data.notes ?? null,
-  });
+  const { data: created, error } = await auth.context.supabase.rpc(
+    "create_reservation",
+    {
+      p_restaurant_id: restaurantId,
+      p_table_id: parsed.data.tableId,
+      p_customer_name: parsed.data.customerName,
+      p_customer_phone: parsed.data.customerPhone,
+      p_customer_email: parsed.data.customerEmail || null,
+      p_party_size: parsed.data.partySize,
+      p_reservation_time: reservationTimeUtc,
+      p_notes: parsed.data.notes ?? null,
+    },
+  );
 
+  if (error) return toReservationFormError(error);
+
+  // The separate no-show follow-up opt-in (20261210090000), recorded
+  // only when staff ticked it for a guest who said yes.
+  const createdId = (created as { id?: string } | null)?.id;
+  if (createdId && formData.get("followupConsent") === "on") {
+    const rpc = auth.context.supabase.rpc.bind(
+      auth.context.supabase,
+    ) as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ error: unknown }>;
+    await rpc("set_reservation_followup_consent", {
+      p_reservation_id: createdId,
+      p_consent: true,
+    });
+  }
+
+  revalidatePath("/dashboard/reservations");
+  redirect("/dashboard/reservations");
+}
+
+/**
+ * Moves a booking (20261210090000): a new time and/or table for a
+ * confirmed booking, a new time for a pending request.
+ * reschedule_reservation() runs the same 90-minute double-booking check
+ * as create_reservation(), excluding the booking itself, and is the only
+ * path that can change either.
+ */
+export async function rescheduleReservation(
+  restaurantId: string,
+  reservationId: string,
+  _prevState: ReservationFormState,
+  formData: FormData,
+): Promise<ReservationFormState> {
+  const auth = await authorizeRestaurantAction(restaurantId, [
+    "owner",
+    "manager",
+    "staff",
+  ]);
+  if (!auth.ok) return { error: auth.error };
+
+  const parsed = rescheduleReservationSchema.safeParse({
+    tableId: formData.get("tableId") || undefined,
+    reservationTime: formData.get("reservationTime"),
+  });
+  if (!parsed.success)
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+
+  const { data: restaurant } = await auth.context.supabase
+    .from("restaurants")
+    .select("timezone")
+    .eq("id", restaurantId)
+    .maybeSingle();
+  const reservationTimeUtc = zonedWallClockToUtc(
+    parsed.data.reservationTime,
+    restaurant?.timezone ?? "UTC",
+  );
+  if (!reservationTimeUtc) {
+    return {
+      fieldErrors: { reservationTime: ["That's not a valid date/time."] },
+    };
+  }
+
+  const rpc = auth.context.supabase.rpc.bind(
+    auth.context.supabase,
+  ) as unknown as (
+    fn: string,
+    args: Record<string, unknown>,
+  ) => Promise<{ error: PostgrestError | null }>;
+  const { error } = await rpc("reschedule_reservation", {
+    p_reservation_id: reservationId,
+    p_table_id: parsed.data.tableId ?? null,
+    p_reservation_time: reservationTimeUtc,
+  });
   if (error) return toReservationFormError(error);
 
   revalidatePath("/dashboard/reservations");

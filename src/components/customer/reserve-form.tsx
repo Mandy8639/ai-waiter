@@ -97,6 +97,18 @@ export function ReserveForm({
         {errors.customerEmail && (
           <p className="text-destructive text-sm">{errors.customerEmail[0]}</p>
         )}
+        <label className="text-muted-foreground flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="followupConsent"
+            className="mt-0.5"
+            disabled={pending}
+          />
+          <span>
+            If I can&apos;t make it, it&apos;s OK to email me once to help me
+            book another time. (Unticked: no such email.)
+          </span>
+        </label>
       </div>
 
       <div className="flex flex-col gap-2">

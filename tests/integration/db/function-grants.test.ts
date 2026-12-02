@@ -56,6 +56,10 @@ const SERVER_ONLY = [
   "kitchen_late_orders",
   // Monday digest (20261208090000): one restaurant's week, for the cron.
   "get_weekly_digest",
+  // Reservation reminders and follow-ups (20261210090000): the sweep's calls.
+  "claim_reservation_messages",
+  "record_reservation_message",
+  "reservation_messages_candidates",
   // Guest unsubscribe (20261209090000): the sweep's lookup of a guest's link.
   "guest_unsubscribe_token_for_send",
 ];
@@ -161,6 +165,10 @@ const SIGNED_IN_ONLY = [
   "set_my_guest_alert_email",
   // Monday digest (20261208090000): the caller's own row only.
   "set_my_weekly_digest_email",
+  // Reservations (20261210090000): front of house of that restaurant (and,
+  // for the follow-up opt-in, the guest who made the request).
+  "reschedule_reservation",
+  "set_reservation_followup_consent",
   // Guest unsubscribe (20261209090000): the caller's own captured guest's
   // token, for their own welcome email.
   "my_guest_unsubscribe_token",

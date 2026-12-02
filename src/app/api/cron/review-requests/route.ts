@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "@/lib/email/cron-auth";
 import { runReviewRequestSweep } from "@/lib/automations/review-sweep";
+import { runReservationMessages } from "@/lib/reservations/message-sweep";
 
 /**
- * The review & recovery sweep (Growth Suite A3,
- * src/lib/automations/review-sweep.ts).
+ * The hourly guest-messages sweep: review requests & recovery (Growth
+ * Suite A3, src/lib/automations/review-sweep.ts) and reservation
+ * reminders / no-show follow-ups (20261210090000,
+ * src/lib/reservations/message-sweep.ts).
  *
  * Two schedulers call it, each with its own secret:
  *   - Supabase pg_cron, hourly and only while a visit is due
@@ -36,7 +39,23 @@ async function handle(request: Request) {
 
   try {
     const run = await runReviewRequestSweep();
-    return NextResponse.json(run);
+    // The same hourly guest-messages run sends reservation reminders and
+    // no-show follow-ups (20261210090000); a failure there must not hide
+    // the review sweep's result.
+    const reservations = await runReservationMessages().catch(
+      (failure: unknown) => {
+        console.error(
+          JSON.stringify({
+            event: "reservation_messages_failed",
+            timestamp: new Date().toISOString(),
+            message:
+              failure instanceof Error ? failure.message : String(failure),
+          }),
+        );
+        return null;
+      },
+    );
+    return NextResponse.json({ ...run, reservations });
   } catch (error) {
     console.error(
       JSON.stringify({
