@@ -591,7 +591,7 @@ export function renderGuestRecoveryAlert(
       heading: `${data.guestName} rated their visit ${stars}`,
       bodyHtml:
         paragraph(
-          `Order #${data.orderNumber}. They left their email and agreed to hear from you, so you can reply before anything else reaches them. Their Google review ask is on hold until you do (or for 48 hours).`,
+          `Order #${data.orderNumber}. They left their email and agreed to hear from you, so you can reply before anything else reaches them. Their Google review email is held until you send an apology or release it (or for 48 hours).`,
         ) +
         commentHtml +
         `<p style="margin:16px 0 6px;font-size:13px;font-weight:600;color:#7a716a;text-transform:uppercase;letter-spacing:.04em;">Drafted apology</p>` +
@@ -603,7 +603,7 @@ export function renderGuestRecoveryAlert(
     }),
     text: `${data.guestName} rated their visit ${stars}
 
-Order #${data.orderNumber}. Their Google review ask is on hold until you reply or dismiss this (or for 48 hours).
+Order #${data.orderNumber}. Their Google review email is held until you send an apology or release it (or for 48 hours).
 
 ${data.comment ? `"${data.comment}"` : "They didn't leave a comment."}
 

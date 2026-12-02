@@ -25,7 +25,7 @@ export const LOW_RATING_MAX = 2;
 
 export type ReviewRoute =
   | { action: "send"; reason: SendReason }
-  | { action: "hold_and_alert"; reason: "low_rating" }
+  | { action: "hold_and_alert"; reason: "held_pending_owner" }
   | { action: "skip"; reason: SkipReason }
   | { action: "off"; reason: "automation_off" | "no_review_link" };
 
@@ -72,7 +72,7 @@ export function routeReviewRequest(input: ReviewRouteInput): ReviewRoute {
       : { action: "skip", reason: "email_not_configured" };
   }
   if (input.minRating !== null && input.minRating <= LOW_RATING_MAX) {
-    return { action: "hold_and_alert", reason: "low_rating" };
+    return { action: "hold_and_alert", reason: "held_pending_owner" };
   }
   if (!input.emailConfigured) {
     return { action: "skip", reason: "email_not_configured" };
@@ -103,7 +103,7 @@ export const SEND_REASON_LABELS: Record<string, string> = {
   rating_3: "Rated 3 stars",
   released_by_owner: "Released after you reviewed the alert",
   hold_expired: "Sent after waiting 48 hours for you",
-  low_rating: "Rated 1–2 stars — waiting for you",
+  held_pending_owner: "Rated 1–2 stars — held until you act",
   included_in_apology: "Sent with your apology",
   owner_sent: "Your apology",
   no_email: "No email address on file",

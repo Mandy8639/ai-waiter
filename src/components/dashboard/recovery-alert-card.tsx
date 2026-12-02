@@ -103,7 +103,7 @@ export function RecoveryAlertCard({
         <p className="type-body-sm text-muted-foreground" role="status">
           {done === "sent" || alert.status === "apology_sent"
             ? "Apology sent."
-            : "Dismissed — their review ask goes out with the next sweep, like any guest's."}
+            : "Released — their review email goes out with the next sweep, like any guest's."}
         </p>
       ) : (
         <>
@@ -128,8 +128,8 @@ export function RecoveryAlertCard({
             />
             <p className="type-caption text-muted-foreground">
               Sent as &ldquo;Hi {alert.guestName.split(/\s+/)[0]}, …&rdquo; from
-              your restaurant&apos;s team. Their Google review ask is on hold
-              until you send this or dismiss the alert
+              your restaurant&apos;s team. Their Google review email is held
+              until you send this or release it
               {alert.holdUntil
                 ? ` (it goes out on its own after ${new Date(
                     alert.holdUntil,
@@ -193,7 +193,7 @@ export function RecoveryAlertCard({
                 )
               }
             >
-              Dismiss
+              Release review email, no apology
             </Button>
           </div>
         </>

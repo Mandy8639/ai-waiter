@@ -310,11 +310,14 @@ export default async function AutomationsPage({
                   About two hours after a guest&apos;s food is served, guests
                   who left their email and agreed to hear from you get one email
                   asking for a Google review — once per visit, and the same ask
-                  whatever they rated (Google doesn&apos;t allow asking only
-                  happy guests). If a guest rated the visit 1–2 stars, you hear
-                  first: an alert below with their feedback and a drafted
-                  apology, and their review ask waits until you send or dismiss
-                  it (or 48 hours).
+                  whatever they rated. That&apos;s deliberate: asking only happy
+                  guests is &ldquo;review gating&rdquo;, which Google&apos;s
+                  policy forbids and which can cost a restaurant its reviews. If
+                  a guest rated the visit 1–2 stars, you hear first: an alert
+                  below with their feedback and a drafted apology, and their
+                  review email is held until you send the apology (the ask goes
+                  at the end of it) or release the email — or, so a rating never
+                  withholds it for good, until 48 hours pass.
                 </p>
               </div>
             </div>
@@ -334,6 +337,10 @@ export default async function AutomationsPage({
             <p className="type-body-sm">
               <span className="font-semibold">{reviews.alertsRaised}</span>{" "}
               <span className="text-muted-foreground">owner alerts raised</span>
+            </p>
+            <p className="type-body-sm">
+              <span className="font-semibold">{reviews.held}</span>{" "}
+              <span className="text-muted-foreground">emails held for you</span>
             </p>
             <p className="type-body-sm">
               <span className="font-semibold">{reviews.notSent}</span>{" "}

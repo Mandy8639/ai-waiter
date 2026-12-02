@@ -26,7 +26,7 @@ drafted apology. Shipped in migration
 - **Unhappy guests.** Each 1–2 star visit is an alert card: the guest,
   the order, the stars, their comment, and a drafted apology in an
   editable box, with **Send apology**, **Redraft with AI** and
-  **Dismiss**. The same alert is emailed to each owner who hasn't turned
+  **Release review email, no apology**. The same alert is emailed to each owner who hasn't turned
   **Unhappy-guest alerts** off under Settings → Emails (the phase F
   opt-out pattern, a new per-owner column `email_guest_alerts`).
 - **Recent activity.** The last entries of the `automation_sends` log,
@@ -34,17 +34,27 @@ drafted apology. Shipped in migration
 
 ## The rules that matter
 
-- **Every guest is asked, whatever they rated.** Google's review policy
-  forbids "review gating" — asking only happy customers — and the
-  on-page link already follows that rule (`src/lib/reviews/core.ts`).
-  So a rating never decides _whether_ the ask goes out; a 1–2 star
-  rating decides _who hears first_. That guest's ask is **held**: it
-  rides along at the end of the owner's apology email (the same words
-  every guest gets), goes out on its own at the next sweep after the
-  owner dismisses the alert, or goes out after 48 hours if nobody acts.
-  At the sweep itself the 1–2 star path hands the sender nothing — no
-  address, no link — and the integration tests prove no review link is
-  sent while the alert is open.
+- **Why the routing is policy-safe (a deliberate change from the
+  original A3 spec).** The spec said a 1–2 star guest gets no review ask
+  at all. That is "review gating" — asking only happy customers for
+  public reviews — which Google's review policy forbids, and which can
+  get a restaurant's reviews removed or its listing flagged. This repo
+  already refuses it for the on-page link (`20261130090000`,
+  `src/lib/reviews/core.ts`). So the owner chose: **every consented,
+  contactable guest gets the same review email, whatever they rated**,
+  and a rating never withholds it for good.
+- **How the hold works.** A 1–2 star visit raises an owner alert (with
+  the drafted apology) and its review email is logged as `held` /
+  `held_pending_owner`. While it is held, sweeps hand the sender
+  nothing for that guest — no address, no link — and the integration
+  tests prove it stays unsent. It leaves the hold one of three ways,
+  each logged: the owner sends the apology and the ask goes at the end
+  of that same email (`sent` / `included_in_apology`); the owner
+  presses **Release review email, no apology** and the next sweep sends
+  it (`released_by_owner` → `sent`); or 48 hours pass with nobody
+  acting and the next sweep sends it (`hold_expired` → `sent`) — the
+  timer is what guarantees a rating can never permanently withhold the
+  ask.
 - **Once per guest per visit, in the database.** A visit is a customer
   session (the sitting the guest captured in — A1's `guest_visits` — or
   whose order redeemed their welcome code). `automation_sends` has a
@@ -62,7 +72,7 @@ no_email_consent`. Neither is ever handed to the sender, and a guest
   per decision: automation (`review_request` / `recovery_apology`),
   guest, order, visit, channel, status (`pending`, `sent`, `failed`,
   `skipped`, `held`), reason (`no_feedback`, `rating_4_5`, `rating_3`,
-  `low_rating`, `released_by_owner`, `hold_expired`,
+  `held_pending_owner`, `released_by_owner`, `hold_expired`,
   `included_in_apology`, `owner_sent`, `no_email`, `no_email_consent`,
   `email_not_configured`), whether the review link went in that
   message, and the provider's message id or error.
@@ -122,7 +132,7 @@ does the work. `RESEND_API_KEY` must be set for anything to be emailed.
   route; the route checks the secret first; the daily schedule).
 - `tests/integration/db/review-requests.test.ts` — no message without
   consent, no second message for the same visit, the 1–2 star path
-  raises an owner alert with no review-link send, release by dismissal,
+  raises an owner alert and holds the review email unsent before the owner acts, release by the owner,
   by 48-hour expiry and with the apology, every row logged with its
   reason, the owner alert opt-out, and cross-tenant / staff isolation.
 - The new functions are in `tests/integration/db/function-grants.test.ts`.

@@ -1167,8 +1167,8 @@ the daily summary email.
 [`docs/review-requests.md`](./review-requests.md).
 
 - **No review gating.** Every consented guest is asked the same way, whatever they rated; a 1–2
-  star rating only holds the ask while the owner sees an alert (released by the owner's apology,
-  dismissal, or 48 hours).
+  star rating only holds the ask (`held_pending_owner`) while the owner sees an alert — released
+  by the owner's apology, the owner's explicit release, or 48 hours.
 - **Consent and once-per-visit live in the database.** `claim_review_requests()` reads the guest's
   own consent and logs a skip otherwise; a unique index on `(automation, guest_id, session_id)` is
   the once-per-visit rule.

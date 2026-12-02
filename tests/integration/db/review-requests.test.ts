@@ -457,7 +457,7 @@ describe("review requests & recovery", () => {
   });
 
   describe("the 1–2 star path", () => {
-    it("raises an owner alert and provably sends no review link", async () => {
+    it("raises an owner alert and holds the review email — not sent before the owner acts", async () => {
       const f = await restaurantFixture();
       await visit(f, { rating: 2, comment: "Cold dosa, long wait." });
 
@@ -467,7 +467,7 @@ describe("review requests & recovery", () => {
       expect(mine).toHaveLength(1);
       expect(mine[0]).toMatchObject({
         action: "owner_alert",
-        reason: "low_rating",
+        reason: "held_pending_owner",
         rating: 2,
         feedback_comment: "Cold dosa, long wait.",
         // Nothing to send to the guest is handed back at all.
@@ -485,7 +485,7 @@ describe("review requests & recovery", () => {
         expect.objectContaining({
           automation: "review_request",
           status: "held",
-          reason: "low_rating",
+          reason: "held_pending_owner",
           review_link_included: false,
         }),
       ]);
@@ -538,7 +538,7 @@ describe("review requests & recovery", () => {
       expect(mine.map((r) => r.action)).toEqual(["owner_alert"]);
     });
 
-    it("dismissing releases the held ask to the next sweep — asked like everyone, once", async () => {
+    it("after the owner releases it, the held email sends — asked like everyone, once", async () => {
       const f = await restaurantFixture();
       await visit(f, { rating: 1 });
       const [alertRow] = (await claim()).filter(
@@ -570,7 +570,7 @@ describe("review requests & recovery", () => {
       ]);
     });
 
-    it("an ask nobody acted on goes out after 48 hours", async () => {
+    it("a held email nobody acted on goes out after 48 hours, so a rating never withholds it for good", async () => {
       const f = await restaurantFixture();
       await visit(f, { rating: 2 });
       const [alertRow] = (await claim()).filter(

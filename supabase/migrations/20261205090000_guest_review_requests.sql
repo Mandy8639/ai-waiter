@@ -475,7 +475,7 @@ grant execute on function public.review_requests_due() to service_role;
 -- automation_sends row, inserted here under the once-per-visit index:
 --   no email on file           -> skipped, no_email
 --   no email consent           -> skipped, no_email_consent
---   rated 1–2 during the visit -> held, low_rating (+ an owner alert)
+--   rated 1–2 during the visit -> held, held_pending_owner (+ an owner alert)
 --   email not configured       -> skipped, email_not_configured
 --   otherwise                  -> pending (the caller sends, then
 --                                 records the result)
@@ -528,7 +528,7 @@ begin
     elsif v_guest.email_consent_at is null then
       v_status := 'skipped'; v_reason := 'no_email_consent';
     elsif v_candidate.min_rating is not null and v_candidate.min_rating <= 2 then
-      v_status := 'held'; v_reason := 'low_rating';
+      v_status := 'held'; v_reason := 'held_pending_owner';
     elsif not coalesce(p_email_configured, false) then
       v_status := 'skipped'; v_reason := 'email_not_configured';
     else

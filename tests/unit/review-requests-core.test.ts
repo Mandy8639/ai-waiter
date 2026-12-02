@@ -67,7 +67,7 @@ describe("routing: stars decide who hears first, never whether the guest is aske
     for (const minRating of [1, 2]) {
       expect(routeReviewRequest({ ...base, minRating })).toEqual({
         action: "hold_and_alert",
-        reason: "low_rating",
+        reason: "held_pending_owner",
       });
     }
   });
@@ -75,7 +75,7 @@ describe("routing: stars decide who hears first, never whether the guest is aske
   it("a low rating alerts the owner even when the server can't email", () => {
     expect(
       routeReviewRequest({ ...base, minRating: 1, emailConfigured: false }),
-    ).toEqual({ action: "hold_and_alert", reason: "low_rating" });
+    ).toEqual({ action: "hold_and_alert", reason: "held_pending_owner" });
   });
 
   it("a held ask the owner released (or that waited 48h) is sent, whatever the rating was", () => {
@@ -162,7 +162,7 @@ describe("routing: the link gate", () => {
       "rating_3",
       "released_by_owner",
       "hold_expired",
-      "low_rating",
+      "held_pending_owner",
       "included_in_apology",
       "owner_sent",
       "no_email",
