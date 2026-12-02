@@ -641,3 +641,126 @@ ${reason} Change email settings: ${data.settingsUrl}
 `,
   };
 }
+
+// The Monday digest (20261208090000) ------------------------------------------------
+
+export interface WeeklyDigestData {
+  restaurantName: string;
+  /** "Nov 23 – 29", already in the restaurant's own calendar. */
+  weekLabel: string;
+  currency: string;
+  orderCount: number;
+  orderValue: number;
+  prevOrderCount: number;
+  prevOrderValue: number;
+  cancelledCount: number;
+  topItems: Array<{ name: string; quantity: number }>;
+  feedbackCount: number;
+  avgRating: number | null;
+  lowRatingCount: number;
+  guestsNew: number;
+  guestsReturning: number;
+  reviewAsksSent: number;
+  ownerAlerts: number;
+  aiIncidents: number;
+  reportsUrl: string;
+  automationsUrl: string;
+  settingsUrl: string;
+}
+
+/** "up 12% on the week before", "the same as", "down 3%"; null when there's nothing to compare with. */
+export function weekOverWeek(current: number, previous: number): string | null {
+  if (previous <= 0) return null;
+  const change = Math.round(((current - previous) / previous) * 100);
+  if (change === 0) return "the same as the week before";
+  return `${change > 0 ? "up" : "down"} ${Math.abs(change)}% on the week before`;
+}
+
+/**
+ * The owner's Monday digest: last week, from rows the app already holds,
+ * compared only with the week before. Like the daily summary, the
+ * subject carries the answer, every value is escaped, and it says why it
+ * arrived and how to stop it. Sections with nothing in them are left out
+ * rather than shown as zeros.
+ */
+export function renderWeeklyDigest(data: WeeklyDigestData): EmailMessage {
+  const value = formatMoney(data.orderValue, data.currency);
+  const orders = plural(data.orderCount, "order", "orders");
+  const trend = weekOverWeek(data.orderValue, data.prevOrderValue);
+
+  const business = [
+    `${orders} worth ${value}${trend ? `, ${trend}` : ""}.`,
+    data.cancelledCount > 0
+      ? `${plural(data.cancelledCount, "order was", "orders were")} cancelled and left out of these numbers.`
+      : "",
+  ].filter(Boolean);
+
+  const guests = [
+    data.guestsNew > 0
+      ? `${plural(data.guestsNew, "new guest", "new guests")} left their details.`
+      : "",
+    data.guestsReturning > 0
+      ? `${plural(data.guestsReturning, "guest", "guests")} you'd seen before came back.`
+      : "",
+  ].filter(Boolean);
+
+  const feedback = [
+    data.feedbackCount > 0 && data.avgRating !== null
+      ? `${plural(data.feedbackCount, "rating", "ratings")}, averaging ${data.avgRating.toFixed(1)} of 5${data.lowRatingCount > 0 ? ` (${data.lowRatingCount} of them 1–2 stars)` : ""}.`
+      : "",
+    data.reviewAsksSent > 0
+      ? `${plural(data.reviewAsksSent, "Google review ask", "Google review asks")} sent.`
+      : "",
+    data.ownerAlerts > 0
+      ? `${plural(data.ownerAlerts, "unhappy-guest alert", "unhappy-guest alerts")} raised for you.`
+      : "",
+    data.aiIncidents > 0
+      ? `The AI waiter had trouble with ${plural(data.aiIncidents, "reply", "replies")}.`
+      : "",
+  ].filter(Boolean);
+
+  const top = data.topItems.slice(0, 3);
+  const section = (title: string, lines: string[]) =>
+    lines.length
+      ? `<p style="margin:16px 0 6px;font-size:13px;font-weight:600;color:#7a716a;text-transform:uppercase;letter-spacing:.04em;">${escapeHtml(title)}</p>` +
+        lines.map(paragraph).join("")
+      : "";
+  const topHtml = top.length
+    ? `<p style="margin:16px 0 6px;font-size:13px;font-weight:600;color:#7a716a;text-transform:uppercase;letter-spacing:.04em;">Most ordered</p>
+       <ol style="margin:0;padding-left:20px;font-size:15px;line-height:1.6;">
+         ${top.map((item) => `<li>${escapeHtml(item.name)} &times; ${item.quantity}</li>`).join("")}
+       </ol>`
+    : "";
+  const textSection = (title: string, lines: string[]) =>
+    lines.length ? `\n${title}:\n${lines.join("\n")}\n` : "";
+  const topText = top.length
+    ? `\nMost ordered:\n${top.map((item, i) => `${i + 1}. ${item.name} x ${item.quantity}`).join("\n")}\n`
+    : "";
+
+  const reason = `You're getting this because you own ${data.restaurantName} on Tableside and the Monday digest is on.`;
+  const heading = `${data.restaurantName} · week of ${data.weekLabel}`;
+
+  return {
+    subject: `${data.restaurantName} last week: ${orders}, ${value}`,
+    html: layout({
+      heading,
+      bodyHtml:
+        business.map(paragraph).join("") +
+        topHtml +
+        section("Guests", guests) +
+        section("Feedback & reviews", feedback) +
+        button(data.reportsUrl, "Open Reports"),
+      settingsUrl: data.settingsUrl,
+      reason,
+    }),
+    text: `${heading}
+
+${business.join("\n")}
+${topText}${textSection("Guests", guests)}${textSection("Feedback & reviews", feedback)}
+Reports: ${data.reportsUrl}
+Automations: ${data.automationsUrl}
+
+${reason} Change email settings: ${data.settingsUrl}
+`,
+  };
+}

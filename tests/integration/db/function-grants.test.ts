@@ -54,6 +54,8 @@ const SERVER_ONLY = [
   // internal finder behind it.
   "claim_kitchen_delays",
   "kitchen_late_orders",
+  // Monday digest (20261208090000): one restaurant's week, for the cron.
+  "get_weekly_digest",
   // Guest unsubscribe (20261209090000): the sweep's lookup of a guest's link.
   "guest_unsubscribe_token_for_send",
 ];
@@ -157,6 +159,8 @@ const SIGNED_IN_ONLY = [
   // Kitchen-delay alerts (20261207090000): members of that restaurant only.
   "get_late_kitchen_orders",
   "set_my_guest_alert_email",
+  // Monday digest (20261208090000): the caller's own row only.
+  "set_my_weekly_digest_email",
   // Guest unsubscribe (20261209090000): the caller's own captured guest's
   // token, for their own welcome email.
   "my_guest_unsubscribe_token",

@@ -12,6 +12,7 @@ export interface EmailPreferencesValues {
   dailySummary: boolean;
   paymentAlerts: boolean;
   guestAlerts: boolean;
+  weeklyDigest: boolean;
 }
 
 /**
@@ -58,6 +59,13 @@ export function EmailPreferencesForm({
         label="Daily summary"
         description="Each morning: yesterday's orders, their value and your most-ordered dishes. Nothing is sent on a day with no orders."
         defaultChecked={defaultValues.dailySummary}
+        disabled={isPending}
+      />
+      <Toggle
+        id="emailWeeklyDigest"
+        label="Monday digest"
+        description="Each Monday: last week's orders and their value against the week before, your most-ordered dishes, new and returning guests, ratings and review asks. Nothing is sent after a week with no orders."
+        defaultChecked={defaultValues.weeklyDigest}
         disabled={isPending}
       />
       <Toggle

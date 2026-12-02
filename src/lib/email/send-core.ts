@@ -25,7 +25,8 @@ export type EmailKind =
   | "card_payments_disabled"
   | "diner_payment_failed"
   | "weekly_ai_cost"
-  | "guest_recovery_alert";
+  | "guest_recovery_alert"
+  | "weekly_digest";
 
 export interface Recipient {
   userId: string;
@@ -139,4 +140,45 @@ export function dayLabel(day: string): string {
     month: "long",
     day: "numeric",
   }).format(new Date(Date.UTC(y, m - 1, d, 12)));
+}
+
+// Weeks (the Monday digest, 20261208090000) ---------------------------------------
+
+function shiftDay(day: string, days: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const noon = new Date(Date.UTC(y, m - 1, d, 12));
+  noon.setUTCDate(noon.getUTCDate() + days);
+  return noon.toISOString().slice(0, 10);
+}
+
+/**
+ * When it's Monday where the restaurant is, the Monday that began the
+ * week just finished (YYYY-MM-DD); on any other local day, null — no
+ * digest today. The daily job runs every day, so each restaurant's
+ * digest goes out on its own Monday.
+ */
+export function lastWeekStartIfMonday(
+  now: Date,
+  timeZone: string,
+): string | null {
+  const today = localDate(now, timeZone);
+  const [y, m, d] = today.split("-").map(Number);
+  const weekday = new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay();
+  if (weekday !== 1) return null;
+  return shiftDay(today, -7);
+}
+
+/** "Nov 23 – 29" for a week starting on a YYYY-MM-DD Monday. */
+export function weekLabel(weekStart: string): string {
+  const fmt = (day: string, withMonth: boolean) => {
+    const [y, m, d] = day.split("-").map(Number);
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC",
+      ...(withMonth ? { month: "short" } : {}),
+      day: "numeric",
+    }).format(new Date(Date.UTC(y, m - 1, d, 12)));
+  };
+  const end = shiftDay(weekStart, 6);
+  const sameMonth = weekStart.slice(5, 7) === end.slice(5, 7);
+  return `${fmt(weekStart, true)} – ${fmt(end, !sameMonth)}`;
 }
