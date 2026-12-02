@@ -757,6 +757,103 @@ describe("review requests & recovery", () => {
     });
   });
 
+  describe("late feedback (20261211090000)", () => {
+    const rate = (userId: string, orderId: string, rating: number) =>
+      db.asUser(userId, (c) =>
+        c.query(
+          "select public.submit_order_feedback($1, $2, 'Too salty', '{}');",
+          [orderId, rating],
+        ),
+      );
+
+    it("a 1–2 star rating after the review ask was sent raises one alert, and never a second ask", async () => {
+      const f = await restaurantFixture();
+      const v = await visit(f);
+      const [ask] = (await claim()).filter(
+        (r) => r.restaurant_id === f.restaurantId,
+      );
+      expect(ask.action).toBe("send_review");
+      await record(ask.send_id);
+
+      await rate(v.userId, v.orderIds[0], 1);
+      const late = (await claim()).filter(
+        (r) => r.restaurant_id === f.restaurantId,
+      );
+      expect(late).toHaveLength(1);
+      expect(late[0]).toMatchObject({
+        action: "owner_alert",
+        reason: "late_feedback",
+        rating: 1,
+        feedback_comment: "Too salty",
+        guest_email: null,
+        review_url: null,
+      });
+      expect(await alertsFor(f.restaurantId)).toEqual([
+        expect.objectContaining({ status: "open", rating: 1 }),
+      ]);
+      // Once per visit.
+      expect(
+        (await claim()).filter((r) => r.restaurant_id === f.restaurantId),
+      ).toEqual([]);
+
+      // The apology carries no review link: the ask already went.
+      const { rows } = await db.asUser(f.ownerId, (c) =>
+        c.query<{ send_id: string; review_url: string | null }>(
+          "select * from public.claim_recovery_apology($1, 'Sorry');",
+          [late[0].alert_id],
+        ),
+      );
+      expect(rows[0].review_url).toBeNull();
+      await db.asUser(f.ownerId, (c) =>
+        c.query(
+          "select public.finish_recovery_apology($1, true, false, 're_9', null);",
+          [rows[0].send_id],
+        ),
+      );
+      const sends = await sendsFor(f.restaurantId);
+      expect(sends.map((s) => [s.automation, s.status, s.reason])).toEqual([
+        ["review_request", "sent", "no_feedback"],
+        ["recovery_apology", "sent", "owner_sent"],
+      ]);
+    });
+
+    it("no alert for a 3+ rating, a guest without consent, or with the automation off", async () => {
+      const f = await restaurantFixture();
+      const happy = await visit(f, { phone: "+15550000001" });
+      const noConsent = await visit(f, {
+        phone: "+15550000002",
+        emailConsent: false,
+      });
+      for (const row of (await claim()).filter(
+        (r) => r.restaurant_id === f.restaurantId,
+      )) {
+        if (row.action === "send_review") await record(row.send_id);
+      }
+      await rate(happy.userId, happy.orderIds[0], 3);
+      await rate(noConsent.userId, noConsent.orderIds[0], 1);
+      expect(
+        (await claim()).filter((r) => r.restaurant_id === f.restaurantId),
+      ).toEqual([]);
+
+      const g = await restaurantFixture();
+      const v = await visit(g);
+      const [ask] = (await claim()).filter(
+        (r) => r.restaurant_id === g.restaurantId,
+      );
+      await record(ask.send_id);
+      await db.asUser(g.ownerId, (c) =>
+        c.query("select public.set_review_requests_enabled($1, false);", [
+          g.restaurantId,
+        ]),
+      );
+      await rate(v.userId, v.orderIds[0], 2);
+      expect(
+        (await claim()).filter((r) => r.restaurant_id === g.restaurantId),
+      ).toEqual([]);
+      expect(await alertsFor(g.restaurantId)).toEqual([]);
+    });
+  });
+
   describe("tenancy and access", () => {
     it("another restaurant's owner, and this restaurant's staff, see and touch nothing", async () => {
       const a = await restaurantFixture();

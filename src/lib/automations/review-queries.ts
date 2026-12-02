@@ -117,6 +117,8 @@ export interface RecoveryAlert {
   resolvedAt: string | null;
   /** When the held review ask goes out on its own if nobody acts. */
   holdUntil: string | null;
+  /** The visit's review ask is waiting on this alert (false for a late rating, 20261211090000). */
+  reviewHeld: boolean;
 }
 
 /** Open alerts first, then the most recent closed ones. */
@@ -196,6 +198,7 @@ export async function getRecoveryAlerts(
       sendById.get(row.review_send_id)?.status === "held"
         ? (sendById.get(row.review_send_id)?.hold_until ?? null)
         : null,
+    reviewHeld: sendById.get(row.review_send_id)?.status === "held",
   }));
   const open = mapped.filter((a) => a.status === "open");
   const closed = mapped.filter((a) => a.status !== "open").slice(0, 5);

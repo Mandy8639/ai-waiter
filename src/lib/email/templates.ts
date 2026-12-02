@@ -594,6 +594,12 @@ export interface GuestRecoveryAlertData {
   draft: string;
   alertUrl: string;
   settingsUrl: string;
+  /**
+   * False for a rating left after the visit's review email had already
+   * been decided (20261211090000): nothing is on hold, so the email
+   * mustn't say it is. Defaults to true.
+   */
+  reviewHeld?: boolean;
 }
 
 /**
@@ -616,7 +622,9 @@ export function renderGuestRecoveryAlert(
       heading: `${data.guestName} rated their visit ${stars}`,
       bodyHtml:
         paragraph(
-          `Order #${data.orderNumber}. They left their email and agreed to hear from you, so you can reply before anything else reaches them. Their Google review email is held until you send an apology or release it (or for 48 hours).`,
+          data.reviewHeld === false
+            ? `Order #${data.orderNumber}. They rated it after their visit's review email had already gone out (or been decided), so nothing is on hold — but they left their email and agreed to hear from you, so you can still reply.`
+            : `Order #${data.orderNumber}. They left their email and agreed to hear from you, so you can reply before anything else reaches them. Their Google review email is held until you send an apology or release it (or for 48 hours).`,
         ) +
         commentHtml +
         `<p style="margin:16px 0 6px;font-size:13px;font-weight:600;color:#7a716a;text-transform:uppercase;letter-spacing:.04em;">Drafted apology</p>` +
@@ -628,7 +636,7 @@ export function renderGuestRecoveryAlert(
     }),
     text: `${data.guestName} rated their visit ${stars}
 
-Order #${data.orderNumber}. Their Google review email is held until you send an apology or release it (or for 48 hours).
+Order #${data.orderNumber}. ${data.reviewHeld === false ? "They rated it after their review email had already been decided, so nothing is on hold; you can still reply." : "Their Google review email is held until you send an apology or release it (or for 48 hours)."}
 
 ${data.comment ? `"${data.comment}"` : "They didn't leave a comment."}
 

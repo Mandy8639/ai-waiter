@@ -106,6 +106,7 @@ export const SEND_REASON_LABELS: Record<string, string> = {
   held_pending_owner: "Rated 1–2 stars — held until you act",
   included_in_apology: "Sent with your apology",
   owner_sent: "Your apology",
+  late_feedback: "Rated 1–2 stars after the review email",
   no_email: "No email address on file",
   no_email_consent: "Didn't agree to email",
   email_not_configured: "Email isn't set up on this server",

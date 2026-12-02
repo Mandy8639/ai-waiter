@@ -103,6 +103,16 @@ review-core.ts`): no offers, refunds, discounts, codes, amounts,
   have a single owner/manager SELECT policy and no write policies; the
   sweep's functions are `service_role` only.
 
+## Late ratings (20261211090000)
+
+A diner can rate up to two days after ordering, so a 1–2 star rating
+can arrive after the visit's review email was already decided. The
+sweep now raises the same unhappy-guest alert for it (same guests — an
+email and consent on file — same automation switch, once per visit,
+within a week of the rating). Nothing is held, because the ask already
+went: the alert email and card say so, the apology carries no review
+link, and the button reads "Dismiss".
+
 ## Setup per project (production)
 
 1. Set `REVIEW_REQUESTS_SECRET` on Vercel (`openssl rand -hex 32`).
@@ -120,8 +130,6 @@ does the work. `RESEND_API_KEY` must be set for anything to be emailed.
   kitchen devices registered from the kitchen page, with no per-kind
   opt-out, and guest feedback is owner/manager information. The alert
   is on the dashboard and in email.
-- Feedback left _after_ a visit's ask was decided doesn't raise an
-  alert; it is on the Feedback page as before.
 
 ## Tests
 

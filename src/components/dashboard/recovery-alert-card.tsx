@@ -103,7 +103,9 @@ export function RecoveryAlertCard({
         <p className="type-body-sm text-muted-foreground" role="status">
           {done === "sent" || alert.status === "apology_sent"
             ? "Apology sent."
-            : "Released — their review email goes out with the next sweep, like any guest's."}
+            : alert.reviewHeld
+              ? "Released — their review email goes out with the next sweep, like any guest's."
+              : "Dismissed."}
         </p>
       ) : (
         <>
@@ -128,20 +130,30 @@ export function RecoveryAlertCard({
             />
             <p className="type-caption text-muted-foreground">
               Sent as &ldquo;Hi {alert.guestName.split(/\s+/)[0]}, …&rdquo; from
-              your restaurant&apos;s team. Their Google review email is held
-              until you send this or release it
-              {alert.holdUntil
-                ? ` (it goes out on its own after ${new Date(
-                    alert.holdUntil,
-                  ).toLocaleString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })})`
-                : ""}
-              ; if it&apos;s still waiting, it&apos;s added to the end of your
-              email, the same words every guest gets.
+              your restaurant&apos;s team.{" "}
+              {alert.reviewHeld ? (
+                <>
+                  Their Google review email is held until you send this or
+                  release it
+                  {alert.holdUntil
+                    ? ` (it goes out on its own after ${new Date(
+                        alert.holdUntil,
+                      ).toLocaleString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })})`
+                    : ""}
+                  ; if it&apos;s still waiting, it&apos;s added to the end of
+                  your email, the same words every guest gets.
+                </>
+              ) : (
+                <>
+                  They rated the visit after its review email had already been
+                  decided, so nothing is on hold and no review link is added.
+                </>
+              )}
             </p>
           </div>
 
@@ -193,7 +205,9 @@ export function RecoveryAlertCard({
                 )
               }
             >
-              Release review email, no apology
+              {alert.reviewHeld
+                ? "Release review email, no apology"
+                : "Dismiss"}
             </Button>
           </div>
         </>
