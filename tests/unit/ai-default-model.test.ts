@@ -77,3 +77,37 @@ describe("default model preference list per provider", () => {
     }
   });
 });
+
+describe("the waiter is never one dead free model away from silence", () => {
+  it("every shipped waiter model passed this app's waiter vetting (the Admin tested list)", async () => {
+    const { TESTED_MODELS } = await import("@/lib/admin/model-catalogue");
+    const tested = new Set(TESTED_MODELS.waiter.map((t) => t.model));
+    for (const model of defaultModelsFor("openrouter")) {
+      expect(tested.has(model), `${model} isn't in TESTED_MODELS.waiter`).toBe(
+        true,
+      );
+    }
+  });
+
+  it("ships none of the models that went wrong in real conversations", async () => {
+    const { NEVER_USE } = await import("@/lib/ai/safety-net-core");
+    for (const model of defaultModelsFor("openrouter")) {
+      expect(NEVER_USE.waiter[model], model).toBeUndefined();
+    }
+  });
+
+  it("ships no model known to have stopped being free", () => {
+    // minimax/minimax-m3:free answered 404 from 2026-10-18 and sat in the
+    // list as a fallback that could never answer.
+    expect(defaultModelsFor("openrouter")).not.toContain(
+      "minimax/minimax-m3:free",
+    );
+  });
+
+  it("fits in OpenRouter's three-model routing list, so no fallback is silently cut", async () => {
+    const { OPENROUTER_MAX_MODELS } = await import("@/lib/ai/model-list");
+    const models = defaultModelsFor("openrouter");
+    expect(models.length).toBeGreaterThanOrEqual(3);
+    expect(models.length).toBeLessThanOrEqual(OPENROUTER_MAX_MODELS);
+  });
+});
