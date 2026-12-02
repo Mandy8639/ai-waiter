@@ -1754,6 +1754,19 @@ present. It's a configuration check, not a live database round trip, by design �
 `tests/e2e/home.spec.ts` (always-on, no real credentials needed) that the response never contains
 `service_role`, `SUPABASE_SECRET_KEY`, an Anthropic-key-shaped string, or a real Supabase hostname.
 
+## Dependency advisories (checked 2026-12-02)
+
+`npm audit` listed 28 advisories after the Next.js 16.4.6 patch. 26 were fixed by lockfile-level
+updates within the existing `package.json` ranges (`npm audit fix` with npm 11, plus a patch
+update of `rimraf`): among them `zod` 4.4 → 4.6 (runtime), `cross-spawn`, `systeminformation`,
+`vite`/`vitest`, `@typescript-eslint/*`, `minimatch`/`glob`, and `shadcn` 4.23, which no longer
+pulls in an MCP server with Express and Hono. Two remain, deliberately:
+
+| Package                                                                         | Advisories                                                                                                   | What a fix would take                                                                                                                                                               | Why it's left                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tar` 7.5.24 (via `@capacitor/cli` → only)                                      | GHSA-p96f-8xj2-g85p and 16 other node-tar archive-parsing issues (symlink escape, PAX header injection, DoS) | `tar` 8.0.2+, a major outside `@capacitor/cli` 8.6's `^7.5.3` range — needs Capacitor to move, or an override forcing a major on its CLI                                            | **Dev-only.** `@capacitor/cli` is a devDependency used on a developer's machine to sync the iOS/Android shells; it extracts only Capacitor's own templates. Nothing in the deployed app or the browser bundle runs `tar`.                                                                   |
+| `ws` 6.2.3 (via `@capacitor-community/stripe-terminal` → `@stripe/terminal-js`) | GHSA-96hv-2xvq-fx4p, GHSA-37g9-w4hg-h9qr (memory-exhaustion DoS)                                             | No fixed `@stripe/terminal-js` exists (0.26.0, the latest, still pins `ws` 6.2.3); npm's only "fix" is downgrading the plugin a major (8.3.0 → 6.1.0), which would break tap to pay | **Not reachable.** `@stripe/terminal-js`'s build never imports `ws` — it is a loader that injects Stripe's own script, and in the browser or the native shell WebSockets are the platform's. The server never loads it. Revisit when Stripe ships a terminal-js that drops or updates `ws`. |
+
 ## What's actually shipped today
 
 As of Batch 8: customer session creation and order submission both gained abuse-throttling
