@@ -18,8 +18,9 @@ order or a whole table's tab, tips, cash recorded by staff, refunds, receipts, a
 plans (Starter free at 1%, Standard $49/mo at 0.5%, Pro $149/mo at 0.25%) billed by Stripe
 subscription; a **customer-facing order tracker**; **kitchen alerts** that keep sounding until an
 order is accepted; per-line **spice preferences and kitchen notes**; **preparation-time estimates**;
-and the **seam a POS connector plugs into** (see [`docs/pos-integration.md`](docs/pos-integration.md))
-— no Toast/Square connector is built, deliberately; and **pickup ordering**, where a pickup counter
+and **POS connections** for Square (menu import, diner payments, Square Terminal and sync) and
+Clover (menu import and orders on the register), on the seam any connector plugs into (see
+[`docs/pos-integration.md`](docs/pos-integration.md)) — no Toast connector; and **pickup ordering**, where a pickup counter
 is a kind of table whose diners choose a pickup time and a name, and the kitchen sees when to start
 (see [`docs/pickup-ordering.md`](docs/pickup-ordering.md)).
 
@@ -49,8 +50,8 @@ restaurant lose its last owner); kitchen ticket splitting and merging, where one
 fire as several independent tickets or several orders can share one, and the customer's status is
 derived as the least-advanced ticket so they are never told "served" early; and reservations
 (`/dashboard/reservations` — staff-entered bookings against a specific table, with 90-minute
-double-booking prevention and a confirmed → seated → completed lifecycle). 1,301 automated tests,
-run by CI on every push. See
+double-booking prevention and a confirmed → seated → completed lifecycle). Over 4,300 automated
+tests, run by CI on every push. See
 [`docs/architecture.md`](docs/architecture.md) for the target architecture and what's actually
 implemented today versus planned, and [`docs/ai.md`](docs/ai.md) for the AI waiter's design.
 
@@ -299,18 +300,36 @@ The Node version is pinned in two places for two different readers: `.nvmrc` for
 
 ## What's not built yet
 
-Nearer-term gaps a real restaurant would notice within a week:
+Refreshed 2026-12-02. Things a real restaurant might still notice:
 
-- **No email or SMS.** Nothing sends a message outside the app. A pending booking request shows as
-  a badge in the dashboard nav, and that is the only alert.
-- **No staff invitation flow.** An owner can only add someone who has already signed up.
-- **Menu images are URL-only**, because Supabase Storage is not wired up.
-- **Rescheduling a reservation means cancel-and-rebook** — a booking's table and time are immutable
-  after creation.
+- **No text messages.** Guests can tick an SMS-consent box when they leave their details, and it
+  is recorded, but nothing sends SMS — every guest and owner message today is email (Resend) or a
+  push to the kitchen's devices.
+- **No Toast connector.** Square and Clover are connected; Toast is not (see
+  [`docs/pos-integration.md`](docs/pos-integration.md)).
+- **No delivery.** Pickup ordering exists; third-party delivery is out of scope for a dine-in
+  product.
+- **No inventory or stock counts** beyond marking a dish sold out.
+- **No phone ordering.** Diners can dictate to the AI waiter by voice in the browser (phase G), but
+  there is no telephone line.
 
-Further out: POS integration (the seam exists in `src/lib/pos/`, no connector yet — Clover is the
-likely first one, see [`docs/pos-integration.md`](docs/pos-integration.md)), inventory, loyalty,
-delivery, deeper analytics, voice/phone ordering, and staff-facing AI.
+Things this section used to list that are now built:
+
+- **Email**: owners get a daily summary, a Monday digest, payment alerts and unhappy-guest alerts
+  (each with its own opt-out); guests who agreed get a welcome-reward code, a review request, an
+  owner's apology, and reservation reminders — every guest email with a one-click unsubscribe. See
+  [`docs/security.md`](docs/security.md#owner-emails--phase-f) and
+  [`docs/review-requests.md`](docs/review-requests.md).
+- **Staff invitations**: an owner sends a link; the person needn't have an account yet
+  (`20260926090000_staff_invitations.sql`).
+- **Menu photos**: uploaded and processed into Supabase Storage, not URL-only
+  (`20260919100000_menu_item_images.sql`, [`docs/MENU_PHOTO_STRATEGY.md`](docs/MENU_PHOTO_STRATEGY.md)).
+- **Rescheduling a reservation**: a booking's time and table can be moved, through the same
+  double-booking check (`20261210090000_reservation_reminders_reschedule.sql`).
+- **Loyalty**: a welcome reward and points per served order
+  ([`docs/guest-rewards.md`](docs/guest-rewards.md)).
+- **Staff-facing AI**: the staff assistant on the dashboard ([`docs/ai.md`](docs/ai.md#staff-assistant-dashboard)).
+- **POS**: Square and Clover, as above.
 
 Everything else is built and tested: restaurant management (auth, onboarding, menu/table/QR CRUD,
 AI menu import from a photo), the customer-facing browse-and-cart flow, real order submission (cart
