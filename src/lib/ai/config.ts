@@ -75,21 +75,32 @@ const defaultModelsByProvider: Record<AiProviderName, string[]> = {
    * favour small models, and small models are where conversational
    * quality and instruction-following collapse.
    *
-   * Both survivors are vendor-distinct (dots-studio, MiniMax), since two
-   * models behind one provider tend to fail together.
+   * Three vendors (dots-studio, NVIDIA, Cohere), since two models behind
+   * one provider tend to fail together. OpenRouter takes at most three
+   * (model-list.ts), so this list is full.
+   *
+   * 2026-12-02: minimax/minimax-m3:free, the second entry since
+   * 2026-09-05, stopped being free on 2026-10-18 (OpenRouter answers 404),
+   * which left the waiter one dead free model away from silence. Replaced
+   * by the two models that passed the 48-visit waiter evaluation
+   * (evals/README.md: the real prompt, tools, loop and guards, played
+   * against the live model) — the bar draft PR #230 proposed for the
+   * first of them. Neither is on safety-net-core.ts's NEVER_USE list,
+   * and both are in the Admin page's tested list (model-catalogue.ts),
+   * which tests/unit/ai-default-model.test.ts holds every entry here to.
    */
   openrouter: [
     // Live 2026-09-05: 2 tool calls, 24s, real dishes at the right prices
     // in the right currency, and it closed by asking what the customer was
     // in the mood for — the behaviour the prompt asks for.
     "dots-studio/dots-3-note-preview:free",
-    // The incumbent, and the only model with a long track record here:
-    // every live waiter turn during this feature's development was served
-    // by it, including the preparation, portion and spice conversations.
-    // NO LONGER FREE as of 2026-10-18 (OpenRouter answers 404 for it), so
-    // in practice the waiter has no fallback. Kept until a replacement has
-    // held a real conversation in the app (see above), not swapped blind.
-    "minimax/minimax-m3:free",
+    // Passed the waiter evaluation 2026-11-03: 55 of 57 scenarios (96.5%),
+    // every ordering, confirmation, cancellation and safety scenario,
+    // median 7 s (nightly watch; draft PR #230). Already a vision reader
+    // here, so its live behaviour on this app's prompts is known.
+    "nvidia/nemotron-3.5-super-vl:free",
+    // Passed the waiter evaluation 2026-10-28 (92%, nightly watch).
+    "cohere/north-mini-code:free",
   ],
 };
 
