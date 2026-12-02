@@ -215,6 +215,15 @@ export async function updateEmailPreferences(
   if (error)
     return { error: "Couldn't save your email settings. Please try again." };
 
+  // Growth Suite A3's alert has its own setter (20261205090000), so the
+  // phase F function's signature stays as it was.
+  const guestAlerts = await rpc("set_my_guest_alert_email", {
+    target_restaurant_id: restaurantId,
+    p_enabled: toBoolean(formData.get("emailGuestAlerts")),
+  });
+  if (guestAlerts.error)
+    return { error: "Couldn't save your email settings. Please try again." };
+
   revalidatePath("/dashboard/settings");
   return { success: true };
 }

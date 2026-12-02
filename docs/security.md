@@ -1161,6 +1161,27 @@ diners see; private feedback needs neither.
 **Not in v1:** public reviews, replying to a diner, feedback through the AI waiter, and feedback in
 the daily summary email.
 
+## Review requests and recovery — (Growth Suite A3)
+
+`20261205090000_guest_review_requests.sql`; the full rules are in
+[`docs/review-requests.md`](./review-requests.md).
+
+- **No review gating.** Every consented guest is asked the same way, whatever they rated; a 1–2
+  star rating only holds the ask while the owner sees an alert (released by the owner's apology,
+  dismissal, or 48 hours).
+- **Consent and once-per-visit live in the database.** `claim_review_requests()` reads the guest's
+  own consent and logs a skip otherwise; a unique index on `(automation, guest_id, session_id)` is
+  the once-per-visit rule.
+- **The admin client.** The sweep (`src/lib/automations/review-sweep.ts`) is a scheduled job, so it
+  uses the service-role client like the daily summary, and is imported only by
+  `/api/cron/review-requests`, which refuses every call without `CRON_SECRET` (Vercel, daily) or
+  `REVIEW_REQUESTS_SECRET` (pg_cron, hourly, from Vault). The sweep functions are `service_role`
+  only. The owner's apology goes through RLS-respecting server actions and definer functions that
+  check the caller against the alert's own restaurant.
+- **AI drafts promise nothing.** The guest's comment is data in the prompt; every draft must pass
+  `acceptApologyDraft()` (no offers, amounts, links, contact details or review asks) or the
+  hand-written template is used, and nothing is sent until the owner presses Send.
+
 ## Nutrition — (phase M)
 
 `20261005090000_menu_nutrition.sql`. Calories, protein, carbohydrate and fat for one serving of a

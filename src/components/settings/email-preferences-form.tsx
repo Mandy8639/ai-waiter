@@ -11,6 +11,7 @@ const initialState: SettingsFormState = {};
 export interface EmailPreferencesValues {
   dailySummary: boolean;
   paymentAlerts: boolean;
+  guestAlerts: boolean;
 }
 
 /**
@@ -64,6 +65,13 @@ export function EmailPreferencesForm({
         label="Payment alerts"
         description="Only when something needs you: your Tableside payment didn't go through, Stripe paused your card payments, or a diner's delayed payment failed."
         defaultChecked={defaultValues.paymentAlerts}
+        disabled={isPending}
+      />
+      <Toggle
+        id="emailGuestAlerts"
+        label="Unhappy-guest alerts"
+        description="When a guest who left their details rates a visit 1–2 stars: their feedback and a drafted apology you can edit and send from Automations."
+        defaultChecked={defaultValues.guestAlerts}
         disabled={isPending}
       />
 

@@ -51,6 +51,8 @@ export async function updateGoogleReviewUrl(
   }
 
   revalidatePath("/dashboard/settings");
+  // The same link drives the review-request automation (Growth Suite A3).
+  revalidatePath("/dashboard/automations");
   return { success: true, value: parsed.url ?? "" };
 }
 

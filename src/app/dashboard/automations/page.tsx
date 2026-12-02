@@ -6,6 +6,21 @@ import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AutomationToggle } from "@/components/dashboard/automation-toggle";
 import { RewardsSettingsForm } from "@/components/dashboard/rewards-settings-form";
+import { RecoveryAlertCard } from "@/components/dashboard/recovery-alert-card";
+import { GoogleReviewLinkForm } from "@/components/settings/google-review-link-form";
+import { updateGoogleReviewUrl } from "@/lib/reviews/actions";
+import {
+  dismissRecoveryAlert,
+  redraftRecoveryApology,
+  sendRecoveryApology,
+  setReviewRequestsEnabled,
+} from "@/lib/automations/review-actions";
+import {
+  getRecentAutomationSends,
+  getRecoveryAlerts,
+  getReviewAutomationState,
+} from "@/lib/automations/review-queries";
+import { sendReasonLabel } from "@/lib/automations/review-core";
 import { requireCurrentRestaurant } from "@/lib/restaurants/require-current-restaurant";
 import { setGuestCaptureEnabled } from "@/lib/guests/capture-actions";
 import { setGuestRewardsEnabled } from "@/lib/guests/reward-actions";
@@ -24,14 +39,24 @@ export const metadata = {
   title: "Automations — Tableside",
 };
 
+// "Redraft with AI" waits on the free drafting model (up to ~45s).
+export const maxDuration = 60;
+
+const SEND_STATUS_LABELS: Record<string, string> = {
+  pending: "sending",
+  sent: "sent",
+  failed: "failed",
+  skipped: "not sent",
+  held: "on hold",
+};
+
 /**
  * Growth Suite: the one place for the automations that run between
  * visits. Batch 1 ships the hub, guest capture with its Guest Book,
- * and the welcome reward with loyalty points. The reviews card is
- * shown as what it is (next in this batch), with no switch and no
- * numbers, rather than left invisible until it exists: an owner
- * planning around it should be able to see what's coming, and a card
- * that pretends to work would be worse than an honest placeholder.
+ * the welcome reward with loyalty points, and review requests with
+ * unhappy-guest recovery. Every number on a card is counted from the
+ * rows themselves (sends, alerts, codes) — never an estimate of reviews
+ * gained, which Tableside can't see.
  *
  * Owners and managers only, matching the Guest Book's RLS: the list
  * below is guests' names and phone numbers.
@@ -49,12 +74,16 @@ export default async function AutomationsPage({
   const params = await searchParams;
   const search = params.q ?? "";
 
-  const [stats, guests, rewardStats, rewardOptions] = await Promise.all([
-    getGuestCaptureStats(restaurant.id),
-    getGuestBook(restaurant.id, search),
-    getGuestRewardStats(restaurant.id),
-    getRewardMenuOptions(restaurant.id),
-  ]);
+  const [stats, guests, rewardStats, rewardOptions, reviews, alerts, sendLog] =
+    await Promise.all([
+      getGuestCaptureStats(restaurant.id),
+      getGuestBook(restaurant.id, search),
+      getGuestRewardStats(restaurant.id),
+      getRewardMenuOptions(restaurant.id),
+      getReviewAutomationState(restaurant.id),
+      getRecoveryAlerts(restaurant.id),
+      getRecentAutomationSends(restaurant.id),
+    ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -264,22 +293,125 @@ export default async function AutomationsPage({
         </CardContent>
       </Card>
 
+      {/* A3 — review requests & unhappy-guest recovery (live in this batch). */}
       <Card>
-        <CardContent className="flex items-start gap-3 pt-6">
-          <span
-            aria-hidden="true"
-            className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-full"
-          >
-            <Star className="size-5" />
-          </span>
-          <div className="flex flex-col gap-0.5">
-            <h2 className="type-dish">Reviews &amp; recovery</h2>
-            <p className="type-body-sm text-muted-foreground">
-              Also in this batch: after a visit, happy guests are asked for a
-              Google review, and an unhappy guest reaches you first — with a
-              drafted apology — instead of going public.
+        <CardContent className="flex flex-col gap-4 pt-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full"
+              >
+                <Star className="size-5" />
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <h2 className="type-dish">Reviews &amp; recovery</h2>
+                <p className="type-body-sm text-muted-foreground">
+                  About two hours after a guest&apos;s food is served, guests
+                  who left their email and agreed to hear from you get one email
+                  asking for a Google review — once per visit, and the same ask
+                  whatever they rated (Google doesn&apos;t allow asking only
+                  happy guests). If a guest rated the visit 1–2 stars, you hear
+                  first: an alert below with their feedback and a drafted
+                  apology, and their review ask waits until you send or dismiss
+                  it (or 48 hours).
+                </p>
+              </div>
+            </div>
+            <AutomationToggle
+              action={setReviewRequestsEnabled.bind(null, restaurant.id)}
+              enabled={reviews.enabled}
+              disabled={!reviews.reviewUrl}
+              label="Review requests"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-x-8 gap-y-2">
+            <p className="type-body-sm">
+              <span className="font-semibold">{reviews.asksSent}</span>{" "}
+              <span className="text-muted-foreground">review asks sent</span>
+            </p>
+            <p className="type-body-sm">
+              <span className="font-semibold">{reviews.alertsRaised}</span>{" "}
+              <span className="text-muted-foreground">owner alerts raised</span>
+            </p>
+            <p className="type-body-sm">
+              <span className="font-semibold">{reviews.notSent}</span>{" "}
+              <span className="text-muted-foreground">
+                visits not emailed (no address or no consent)
+              </span>
             </p>
           </div>
+
+          {!reviews.reviewUrl && (
+            <p className="type-body-sm text-muted-foreground">
+              Needs setup: paste your Google review link below. Until then this
+              automation stays off and nothing is sent.
+            </p>
+          )}
+          {!reviews.emailConfigured && (
+            <p className="type-body-sm text-muted-foreground">
+              Email delivery needs setup: this server has no email configured
+              (RESEND_API_KEY), so review asks are logged as not sent and
+              apologies can&apos;t be emailed. Unhappy-guest alerts still appear
+              here.
+            </p>
+          )}
+
+          <GoogleReviewLinkForm
+            action={updateGoogleReviewUrl.bind(null, restaurant.id)}
+            defaultValue={reviews.reviewUrl}
+            disabled={false}
+          />
+
+          <div className="flex flex-col gap-3">
+            <h3 className="type-label">Unhappy guests</h3>
+            {alerts.length === 0 ? (
+              <p className="type-body-sm text-muted-foreground">
+                No alerts. When a guest who left their details rates a visit 1–2
+                stars, it shows up here (and in your email, unless you&apos;ve
+                turned unhappy-guest alerts off in Settings).
+              </p>
+            ) : (
+              alerts.map((alert) => (
+                <RecoveryAlertCard
+                  key={alert.id}
+                  alert={alert}
+                  emailConfigured={reviews.emailConfigured}
+                  send={sendRecoveryApology.bind(null, restaurant.id)}
+                  redraft={redraftRecoveryApology.bind(null, restaurant.id)}
+                  dismiss={dismissRecoveryAlert.bind(null, restaurant.id)}
+                />
+              ))
+            )}
+          </div>
+
+          {sendLog.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h3 className="type-label">Recent activity</h3>
+              <ul className="flex flex-col gap-1">
+                {sendLog.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="type-body-sm flex flex-wrap gap-x-2"
+                  >
+                    <span className="font-medium">{entry.guestName}</span>
+                    <span className="text-muted-foreground">
+                      {entry.automation === "recovery_apology"
+                        ? "Apology"
+                        : "Review ask"}{" "}
+                      — {SEND_STATUS_LABELS[entry.status]} ·{" "}
+                      {sendReasonLabel(entry.reason)} ·{" "}
+                      {new Date(entry.createdAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

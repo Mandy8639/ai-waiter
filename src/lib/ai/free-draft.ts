@@ -29,6 +29,9 @@ export async function freeModelDraft<T>(input: {
   usable: (value: T) => boolean;
   /** Whose draft this is, so its AI cost is counted against it (ai_usage). */
   restaurantId?: string;
+  /** A tighter time budget than the default, for callers inside a short job (the review sweep). */
+  budgetMs?: number;
+  maxAttempts?: number;
 }): Promise<FreeDraftResult<T>> {
   // Drafts have their own list (saved on /admin, else AI_DRAFT_MODEL),
   // already filtered to free models; empty means no free model is set.
@@ -89,7 +92,11 @@ export async function freeModelDraft<T>(input: {
   try {
     return await retryDraft(attempt, {
       usable: input.usable,
-      perAttemptMs: Math.max(aiConfig.requestTimeoutMs, 30_000),
+      perAttemptMs: input.budgetMs
+        ? Math.min(input.budgetMs, Math.max(aiConfig.requestTimeoutMs, 30_000))
+        : Math.max(aiConfig.requestTimeoutMs, 30_000),
+      ...(input.budgetMs ? { budgetMs: input.budgetMs } : {}),
+      ...(input.maxAttempts ? { maxAttempts: input.maxAttempts } : {}),
     });
   } finally {
     await recordAiUsage({
