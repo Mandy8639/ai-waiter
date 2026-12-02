@@ -50,6 +50,8 @@ const SERVER_ONLY = [
   "review_requests_due",
   // AI waiter watchdog (20261206090000): the daily summary's count.
   "count_ai_waiter_incidents",
+  // Monday digest (20261208090000): one restaurant's week, for the cron.
+  "get_weekly_digest",
 ];
 
 /** Signed-in callers only; each checks its caller inside as well. */
@@ -149,6 +151,8 @@ const SIGNED_IN_ONLY = [
   "finish_recovery_apology",
   "dismiss_recovery_alert",
   "set_my_guest_alert_email",
+  // Monday digest (20261208090000): the caller's own row only.
+  "set_my_weekly_digest_email",
   // AI waiter watchdog (20261206090000): logs against the caller's own
   // active session only, capped per session.
   "record_ai_waiter_incident",

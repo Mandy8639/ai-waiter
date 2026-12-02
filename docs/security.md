@@ -1529,6 +1529,12 @@ DKIM and DMARC records at Porkbun; `20260929090000_owner_email.sql`):
 
 - a **daily summary** of the restaurant's yesterday in its own timezone, sent by Vercel Cron
   (`vercel.json`, once a day) to `GET /api/cron/daily-summary`, and only on a day with orders;
+- a **Monday digest** (`20261208090000_weekly_owner_digest.sql`) of the restaurant's Monday–Sunday
+  week against the week before — orders and their value, top dishes, new and returning guests,
+  private ratings, review asks sent, unhappy-guest alerts and AI waiter incidents — sent by the same
+  daily cron run on the restaurant's own Monday (`runWeeklyDigests()`; Hobby has no cron to spare),
+  claimed once per owner per week (`weekly_digest`, keyed by the week's Monday), only after a week
+  with orders, and only to owners who haven't turned it off (`set_my_weekly_digest_email()`);
 - **payment alerts** for the three events an owner can act on: their Tableside subscription going
   `past_due`, their Stripe account's `charges_enabled` switching from true to false, and a diner's
   delayed payment failing (`checkout.session.async_payment_failed`).

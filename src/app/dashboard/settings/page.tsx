@@ -100,7 +100,7 @@ export default async function SettingsPage() {
   const { data: myMembership } = await supabase
     .from("restaurant_users")
     .select(
-      "email_daily_summary, email_payment_alerts, email_guest_alerts" as "role",
+      "email_daily_summary, email_payment_alerts, email_guest_alerts, email_weekly_digest" as "role",
     )
     .eq("restaurant_id", restaurant.id)
     .eq("user_id", user.id)
@@ -109,6 +109,7 @@ export default async function SettingsPage() {
     email_daily_summary?: boolean;
     email_payment_alerts?: boolean;
     email_guest_alerts?: boolean;
+    email_weekly_digest?: boolean;
   } | null;
 
   const heroVideoState = await loadOwnerHeroVideoState(
@@ -351,6 +352,7 @@ export default async function SettingsPage() {
                 dailySummary: emailPrefs?.email_daily_summary !== false,
                 paymentAlerts: emailPrefs?.email_payment_alerts !== false,
                 guestAlerts: emailPrefs?.email_guest_alerts !== false,
+                weeklyDigest: emailPrefs?.email_weekly_digest !== false,
               }}
               email={user.email ?? null}
             />

@@ -4,7 +4,9 @@ import { emailConfig, type EmailConfig } from "./config";
 import { sendWithResend } from "./resend";
 import {
   dayLabel,
+  lastWeekStartIfMonday,
   localYesterday,
+  weekLabel,
   sendToOwners,
   type EmailKind,
   type EmailReport,
@@ -15,6 +17,7 @@ import {
   renderDailySummary,
   renderDinerPaymentFailed,
   renderGuestRecoveryAlert,
+  renderWeeklyDigest,
   renderSubscriptionPastDue,
   type EmailMessage,
 } from "./templates";
@@ -55,7 +58,7 @@ function log(event: string, fields: Record<string, unknown>) {
 async function recipients(
   admin: Admin,
   restaurantId: string,
-  kind: "daily_summary" | "payment_alert" | "guest_alert",
+  kind: "daily_summary" | "payment_alert" | "guest_alert" | "weekly_digest",
 ): Promise<Recipient[]> {
   const { data, error } = await untyped(admin).rpc(
     "get_owner_email_recipients",
@@ -257,11 +260,154 @@ export async function runDailySummaries(
   return run;
 }
 
+// The Monday digest (20261208090000) ----------------------------------------------
+
+export interface WeeklyDigestRun {
+  configured: boolean;
+  restaurants: number;
+  notMonday: number;
+  sent: number;
+  skipped: number;
+  failed: number;
+  quiet: number;
+}
+
+/**
+ * Last week's digest, for every restaurant where it is Monday right now.
+ * Run from the same daily cron as the summary (Vercel's Hobby plan has
+ * no cron to spare), so each restaurant gets it on its own Monday; safe
+ * to run twice — each owner's email for a week is claimed first, with
+ * the week's Monday as the dedupe key. A week with no orders sends
+ * nothing.
+ */
+export async function runWeeklyDigests(
+  now: Date = new Date(),
+): Promise<WeeklyDigestRun> {
+  const run: WeeklyDigestRun = {
+    configured: false,
+    restaurants: 0,
+    notMonday: 0,
+    sent: 0,
+    skipped: 0,
+    failed: 0,
+    quiet: 0,
+  };
+  const config = emailConfig();
+  if (!config) return run;
+  run.configured = true;
+
+  const admin = createAdminClient();
+  // A cheap superset of "had an order last week": any order in 9 days.
+  const since = new Date(now.getTime() - 9 * 86_400_000).toISOString();
+  const { data: recent, error } = await admin
+    .from("orders")
+    .select("restaurant_id")
+    .gte("created_at", since);
+  if (error) throw new Error(error.message);
+  const restaurantIds = [
+    ...new Set((recent ?? []).map((r) => r.restaurant_id)),
+  ];
+
+  for (const restaurantId of restaurantIds) {
+    run.restaurants += 1;
+    try {
+      const { data: restaurant } = await admin
+        .from("restaurants")
+        .select("timezone")
+        .eq("id", restaurantId)
+        .maybeSingle();
+      const weekStart = lastWeekStartIfMonday(
+        now,
+        restaurant?.timezone ?? "UTC",
+      );
+      if (!weekStart) {
+        run.notMonday += 1;
+        continue;
+      }
+
+      const { data: rows, error: digestError } = await untyped(admin).rpc(
+        "get_weekly_digest",
+        { target_restaurant_id: restaurantId, p_week_start: weekStart },
+      );
+      if (digestError) throw new Error(digestError.message);
+      const digest = (Array.isArray(rows) ? rows[0] : rows) as
+        | {
+            restaurant_name: string;
+            currency: string;
+            order_count: number;
+            order_value: string | number;
+            prev_order_count: number;
+            prev_order_value: string | number;
+            cancelled_count: number;
+            top_items: Array<{ name: string; quantity: number }>;
+            feedback_count: number;
+            avg_rating: string | number | null;
+            low_rating_count: number;
+            guests_new: number;
+            guests_returning: number;
+            review_asks_sent: number;
+            owner_alerts: number;
+            ai_incidents: number;
+          }
+        | undefined;
+      if (!digest || digest.order_count === 0) {
+        run.quiet += 1;
+        continue;
+      }
+
+      const report = await deliver(admin, config, {
+        restaurantId,
+        kind: "weekly_digest",
+        dedupeKey: weekStart,
+        recipients: await recipients(admin, restaurantId, "weekly_digest"),
+        message: renderWeeklyDigest({
+          restaurantName: digest.restaurant_name,
+          weekLabel: weekLabel(weekStart),
+          currency: digest.currency,
+          orderCount: digest.order_count,
+          orderValue: Number(digest.order_value),
+          prevOrderCount: digest.prev_order_count,
+          prevOrderValue: Number(digest.prev_order_value),
+          cancelledCount: digest.cancelled_count,
+          topItems: digest.top_items,
+          feedbackCount: digest.feedback_count,
+          avgRating:
+            digest.avg_rating === null ? null : Number(digest.avg_rating),
+          lowRatingCount: digest.low_rating_count,
+          guestsNew: digest.guests_new,
+          guestsReturning: digest.guests_returning,
+          reviewAsksSent: digest.review_asks_sent,
+          ownerAlerts: digest.owner_alerts,
+          aiIncidents: digest.ai_incidents,
+          reportsUrl: `${config.appUrl}/dashboard/reports`,
+          automationsUrl: `${config.appUrl}/dashboard/automations`,
+          settingsUrl: `${config.appUrl}/dashboard/settings`,
+        }),
+      });
+      run.sent += report.sent;
+      run.skipped += report.skipped;
+      run.failed += report.failed;
+    } catch (failure) {
+      run.failed += 1;
+      log("email_weekly_digest_error", {
+        restaurant_id: restaurantId,
+        message: failure instanceof Error ? failure.message : String(failure),
+      });
+    }
+  }
+
+  log("email_weekly_digest_run", { ...run });
+  return run;
+}
+
 // Payment alerts ------------------------------------------------------------------
 
 async function sendAlert(
   restaurantId: string,
-  kind: Exclude<EmailKind, "daily_summary" | "guest_recovery_alert">,
+  kind: Exclude<
+    EmailKind,
+    "daily_summary" | "guest_recovery_alert" | "weekly_digest"
+  >,
   dedupeKey: string,
   build: (name: string, config: EmailConfig) => EmailMessage,
 ): Promise<void> {

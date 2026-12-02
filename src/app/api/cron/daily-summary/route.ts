@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { isAuthorizedCronRequest } from "@/lib/email/cron-auth";
-import { runDailySummaries } from "@/lib/email/dispatch";
+import { runDailySummaries, runWeeklyDigests } from "@/lib/email/dispatch";
 
 /**
  * The owners' daily summary email (phase F), run once a day by Vercel Cron
- * (vercel.json).
+ * (vercel.json) — and, on each restaurant's own Monday, the weekly digest
+ * (20261208090000).
  *
  * Vercel sends `Authorization: Bearer $CRON_SECRET` with every scheduled
  * call. Anything else is refused — with no CRON_SECRET set, everything is,
@@ -30,7 +31,20 @@ export async function GET(request: Request) {
 
   try {
     const run = await runDailySummaries();
-    return NextResponse.json(run);
+    // The Monday digest (20261208090000) rides the same daily run: it
+    // acts only for restaurants where it is Monday, and a failure there
+    // must not hide that the daily summaries went out.
+    const weekly = await runWeeklyDigests().catch((failure: unknown) => {
+      console.error(
+        JSON.stringify({
+          event: "email_weekly_digest_failed",
+          timestamp: new Date().toISOString(),
+          message: failure instanceof Error ? failure.message : String(failure),
+        }),
+      );
+      return null;
+    });
+    return NextResponse.json({ ...run, weekly });
   } catch (error) {
     console.error(
       JSON.stringify({
