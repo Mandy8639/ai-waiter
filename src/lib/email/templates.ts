@@ -404,6 +404,7 @@ export interface WelcomeRewardData {
   /** "Dec 18" — the last day the code works. */
   expiresLabel: string;
   menuUrl: string;
+  unsubscribeUrl?: string | null;
 }
 
 /**
@@ -426,20 +427,21 @@ export function renderWelcomeReward(data: WelcomeRewardData): EmailMessage {
       <p style="margin:0 0 16px;font-size:28px;font-weight:700;letter-spacing:3px;">${escapeHtml(data.code)}</p>
       <p style="margin:0 0 12px;font-size:15px;line-height:1.5;">It works once, until ${escapeHtml(data.expiresLabel)}.</p>
       ${button(data.menuUrl, "See the menu")}
-      <p style="margin:24px 0 0;font-size:13px;color:#7a716a;">You got this email because you asked us to save your free-appetizer offer at ${escapeHtml(data.restaurantName)}.</p>
+      <p style="margin:24px 0 0;font-size:13px;color:#7a716a;">You got this email because you asked us to save your free-appetizer offer at ${escapeHtml(data.restaurantName)}.${unsubscribeHtml(data.unsubscribeUrl)}</p>
     </div>
   </body>
 </html>`;
-  const text = [
-    `${data.rewardLabel} at ${data.restaurantName}`,
-    "",
-    `Your welcome code: ${data.code}`,
-    `It works once, until ${data.expiresLabel}. Show it when you order, or enter it in your cart.`,
-    "",
-    `Menu: ${data.menuUrl}`,
-    "",
-    `You got this email because you asked us to save your free-appetizer offer at ${data.restaurantName}.`,
-  ].join("\n");
+  const text =
+    [
+      `${data.rewardLabel} at ${data.restaurantName}`,
+      "",
+      `Your welcome code: ${data.code}`,
+      `It works once, until ${data.expiresLabel}. Show it when you order, or enter it in your cart.`,
+      "",
+      `Menu: ${data.menuUrl}`,
+      "",
+      `You got this email because you asked us to save your free-appetizer offer at ${data.restaurantName}.`,
+    ].join("\n") + unsubscribeText(data.unsubscribeUrl);
   return {
     subject: `Your code for ${data.rewardLabel.toLowerCase()} at ${data.restaurantName}`,
     html,
@@ -454,6 +456,7 @@ function guestLayout(options: {
   heading: string;
   bodyHtml: string;
   footer: string;
+  unsubscribeUrl?: string | null;
 }): string {
   return `<!doctype html>
 <html>
@@ -461,10 +464,21 @@ function guestLayout(options: {
     <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #ece6df;border-radius:12px;padding:24px;">
       <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">${escapeHtml(options.heading)}</h1>
       ${options.bodyHtml}
-      <p style="margin:24px 0 0;font-size:13px;color:#7a716a;">${escapeHtml(options.footer)}</p>
+      <p style="margin:24px 0 0;font-size:13px;color:#7a716a;">${escapeHtml(options.footer)}${unsubscribeHtml(options.unsubscribeUrl)}</p>
     </div>
   </body>
 </html>`;
+}
+
+/** The footer's way out (20261209090000): a page with one button, never a side effect on the GET. */
+function unsubscribeHtml(url: string | null | undefined): string {
+  return url
+    ? ` <a href="${escapeHtml(url)}" style="color:#7a716a;">Unsubscribe</a>.`
+    : "";
+}
+
+function unsubscribeText(url: string | null | undefined): string {
+  return url ? `\nUnsubscribe: ${url}` : "";
 }
 
 function guestFooter(restaurantName: string): string {
@@ -475,6 +489,7 @@ export interface ReviewRequestData {
   restaurantName: string;
   guestName: string;
   reviewUrl: string;
+  unsubscribeUrl?: string | null;
 }
 
 /**
@@ -498,14 +513,16 @@ export function renderReviewRequest(data: ReviewRequestData): EmailMessage {
         lines.map(paragraph).join("") +
         button(data.reviewUrl, "Write a Google review"),
       footer: guestFooter(data.restaurantName),
+      unsubscribeUrl: data.unsubscribeUrl,
     }),
-    text: [
-      ...lines,
-      "",
-      `Write a Google review: ${data.reviewUrl}`,
-      "",
-      guestFooter(data.restaurantName),
-    ].join("\n"),
+    text:
+      [
+        ...lines,
+        "",
+        `Write a Google review: ${data.reviewUrl}`,
+        "",
+        guestFooter(data.restaurantName),
+      ].join("\n") + unsubscribeText(data.unsubscribeUrl),
   };
 }
 
@@ -516,6 +533,7 @@ export interface RecoveryApologyData {
   message: string;
   /** The same review ask every guest gets, when it rides along. */
   reviewUrl: string | null;
+  unsubscribeUrl?: string | null;
 }
 
 /**
@@ -551,17 +569,19 @@ export function renderRecoveryApology(data: RecoveryApologyData): EmailMessage {
       heading: `From ${data.restaurantName}`,
       bodyHtml: html,
       footer: guestFooter(data.restaurantName),
+      unsubscribeUrl: data.unsubscribeUrl,
     }),
-    text: [
-      `Hi ${first},`,
-      "",
-      paragraphs.join("\n\n"),
-      "",
-      `— The team at ${data.restaurantName}`,
-      ...(data.reviewUrl ? ["", `${ask} ${data.reviewUrl}`] : []),
-      "",
-      guestFooter(data.restaurantName),
-    ].join("\n"),
+    text:
+      [
+        `Hi ${first},`,
+        "",
+        paragraphs.join("\n\n"),
+        "",
+        `— The team at ${data.restaurantName}`,
+        ...(data.reviewUrl ? ["", `${ask} ${data.reviewUrl}`] : []),
+        "",
+        guestFooter(data.restaurantName),
+      ].join("\n") + unsubscribeText(data.unsubscribeUrl),
   };
 }
 

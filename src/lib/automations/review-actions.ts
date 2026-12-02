@@ -9,6 +9,7 @@ import { renderRecoveryApology } from "@/lib/email/templates";
 import type { AutomationToggleState } from "@/lib/guests/capture-actions";
 import { draftApology } from "./apology-draft";
 import { APOLOGY_MAX, normalizeApologyText } from "./review-core";
+import { unsubscribeLinks } from "@/lib/guests/unsubscribe-core";
 
 /**
  * The owner's side of reviews & recovery (Growth Suite A3,
@@ -211,6 +212,9 @@ export async function sendRecoveryApology(
   } | null;
   if (!row) return { ok: false, error: friendly("") };
 
+  // The guest's way out (20261209090000), read under the owner's RLS.
+  const token = await guestTokenForAlert(auth.context.supabase, alertId);
+  const links = token ? unsubscribeLinks(config.appUrl, token) : null;
   const result = await sendWithResend({
     apiKey: config.apiKey,
     from: config.from,
@@ -220,7 +224,9 @@ export async function sendRecoveryApology(
       guestName: row.guest_name,
       message: text,
       reviewUrl: row.review_url,
+      unsubscribeUrl: links?.pageUrl ?? null,
     }),
+    headers: links?.headers,
     // A double-click claims nothing twice (the database refuses); a retry
     // after a failure with different words is a different email.
     idempotencyKey: `recovery-apology:${row.send_id}:${createHash("sha256")
@@ -245,6 +251,37 @@ export async function sendRecoveryApology(
     };
   }
   return { ok: true };
+}
+
+async function guestTokenForAlert(
+  supabase: unknown,
+  alertId: string,
+): Promise<string | null> {
+  type One = {
+    select: (c: string) => {
+      eq: (
+        k: string,
+        v: string,
+      ) => {
+        maybeSingle: () => Promise<{ data: Record<string, unknown> | null }>;
+      };
+    };
+  };
+  const from = (supabase as { from: (t: string) => One }).from.bind(
+    supabase,
+  ) as (t: string) => One;
+  const { data: alert } = await from("guest_recovery_alerts")
+    .select("guest_id")
+    .eq("id", alertId)
+    .maybeSingle();
+  if (!alert?.guest_id) return null;
+  const { data: guest } = await from("guests")
+    .select("unsubscribe_token")
+    .eq("id", String(alert.guest_id))
+    .maybeSingle();
+  return typeof guest?.unsubscribe_token === "string"
+    ? guest.unsubscribe_token
+    : null;
 }
 
 /** No apology needed: the alert closes and the guest's held review ask goes out on the next sweep. */

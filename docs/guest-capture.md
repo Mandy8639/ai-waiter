@@ -61,3 +61,30 @@ who said yes. Shipped in migration `20261203090000_guest_capture.sql`.
   direct write path.
 - `capture_guest` and `guest_capture_state` are listed as signed-in
   only in `tests/integration/db/function-grants.test.ts`.
+
+## Unsubscribing (20261209090000)
+
+Every guest email — the welcome code, the review ask, an owner's
+apology — carries a way out: an **Unsubscribe** link in the footer and
+the `List-Unsubscribe` / `List-Unsubscribe-Post` headers (RFC 8058) that
+give Gmail and Apple Mail their own one-click button.
+
+- **The token is the credential.** Each guest has a random
+  `unsubscribe_token`; it can only stop that guest's email from that
+  restaurant (and show the restaurant's name). Guests have no account,
+  so `guest_unsubscribe_preview()` and `unsubscribe_guest_email()` are
+  anon-callable by design; unknown tokens are counted in
+  `guest_unsubscribe_misses` and past 300 in ten minutes, platform-wide,
+  both answer "not found" without looking (the Batch 8 pattern).
+- **Never on a GET.** The footer link opens `/unsubscribe/<token>`, a
+  page that asks once and stops on the button — mail scanners fetch
+  every link in an email. Mail clients' one-click button POSTs to
+  `/api/unsubscribe/<token>`, which answers the same whether or not the
+  token was known.
+- **What it does.** Clears `email_consent_at` — the field every guest
+  email path already checks before sending — and stamps
+  `email_unsubscribed_at`. The guest, their visits, points and live code
+  stay. Ticking the email box again at the table on a later visit is
+  consent given again, deliberately.
+- Tests: `tests/unit/guest-unsubscribe.test.ts`,
+  `tests/integration/db/guest-unsubscribe.test.ts`.

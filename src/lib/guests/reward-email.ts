@@ -4,6 +4,7 @@ import { emailConfig } from "@/lib/email/config";
 import { sendWithResend } from "@/lib/email/resend";
 import { renderWelcomeReward } from "@/lib/email/templates";
 import { rewardExpiryLabel } from "./reward-core";
+import { unsubscribeLinks } from "./unsubscribe-core";
 
 /**
  * The emailed copy of a freshly issued welcome code (Growth Suite A2).
@@ -30,9 +31,14 @@ export async function sendWelcomeRewardEmail(options: {
   code: string;
   rewardLabel: string;
   expiresAt: string;
+  /** The guest's own unsubscribe token (20261209090000), for the footer link and the one-click headers. */
+  unsubscribeToken?: string | null;
 }): Promise<{ sent: boolean }> {
   const config = emailConfig();
   if (!config) return { sent: false };
+  const links = options.unsubscribeToken
+    ? unsubscribeLinks(config.appUrl, options.unsubscribeToken)
+    : null;
   try {
     const result = await sendWithResend({
       apiKey: config.apiKey,
@@ -45,7 +51,9 @@ export async function sendWelcomeRewardEmail(options: {
         code: options.code,
         expiresLabel: rewardExpiryLabel(options.expiresAt),
         menuUrl: `${config.appUrl}/r/${options.restaurantSlug}/menu`,
+        unsubscribeUrl: links?.pageUrl ?? null,
       }),
+      headers: links?.headers,
       idempotencyKey: `welcome-reward:${options.code}`,
     });
     if (!result.ok) {
