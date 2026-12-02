@@ -41,6 +41,20 @@ export default async function MenuImportReviewPage({
     .eq("import_id", id)
     .order("display_order", { ascending: true });
 
+  // What's already on the menu, so the review screen can flag a dish
+  // this import would add a second copy of (findMenuMatches).
+  const { data: menuDishes } = await supabase
+    .from("menu_items")
+    .select("name, price, categories(name)")
+    .eq("restaurant_id", restaurant.id);
+  const existingDishes = (menuDishes ?? []).flatMap((dish) => {
+    const category = (dish as { categories?: { name?: string } | null })
+      .categories?.name;
+    return category
+      ? [{ categoryName: category, name: dish.name, price: Number(dish.price) }]
+      : [];
+  });
+
   const rows: ReviewRow[] = (items ?? []).map((item) => ({
     id: item.id,
     categoryName: item.category_name,
@@ -98,6 +112,7 @@ export default async function MenuImportReviewPage({
           restaurantId={restaurant.id}
           importId={id}
           initialRows={rows}
+          existingDishes={existingDishes}
         />
       )}
     </div>

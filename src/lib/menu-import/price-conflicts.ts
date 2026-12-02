@@ -57,3 +57,58 @@ export function findPriceConflicts(
   }
   return conflicts;
 }
+
+/** A dish already on the restaurant's menu, for findMenuMatches(). */
+export interface ExistingDish {
+  categoryName: string;
+  name: string;
+  price: number;
+}
+
+export interface MenuMatch {
+  /** The price the menu already has for this dish (the first, if several). */
+  existingPrice: number;
+  /** The imported row's price matches it. */
+  samePrice: boolean;
+}
+
+/**
+ * Row id → the dish already on the menu under the same section and name.
+ *
+ * The second half of the duplicate-price problem: an import that reads a
+ * dish the menu already has adds a SECOND copy (commit_menu_import()
+ * allows it, with a "-2" slug — sometimes a restaurant does mean it). At
+ * a different price that's the same disagreement as two prices on one
+ * board, just across time, and nobody saw it. Flagged on the review
+ * screen — not blocked, since re-importing a section on purpose is
+ * legitimate — so a person decides: untick to keep the menu as it is.
+ * Matched the same way as findPriceConflicts(): section and name,
+ * trimmed, whitespace collapsed, lower-cased. Included rows only.
+ */
+export function findMenuMatches(
+  rows: PriceConflictRow[],
+  existing: ExistingDish[],
+): Map<string, MenuMatch> {
+  const onMenu = new Map<string, number>();
+  for (const dish of existing) {
+    const k = key({
+      id: "",
+      categoryName: dish.categoryName,
+      name: dish.name,
+      price: dish.price,
+      include: true,
+    });
+    if (!onMenu.has(k)) onMenu.set(k, dish.price);
+  }
+  const matches = new Map<string, MenuMatch>();
+  for (const row of rows) {
+    if (!row.include) continue;
+    const existingPrice = onMenu.get(key(row));
+    if (existingPrice === undefined) continue;
+    matches.set(row.id, {
+      existingPrice,
+      samePrice: row.price !== null && row.price === existingPrice,
+    });
+  }
+  return matches;
+}

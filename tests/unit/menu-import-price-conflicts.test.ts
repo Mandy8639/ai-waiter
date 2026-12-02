@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   findPriceConflicts,
   type PriceConflictRow,
+  findMenuMatches,
 } from "@/lib/menu-import/price-conflicts";
 
 function row(
@@ -72,5 +73,51 @@ describe("findPriceConflicts", () => {
       row("c", "Biryani", "Goat Biryani", 21),
     ]);
     expect(conflicts.get("a")).toEqual([17, 21]);
+  });
+});
+
+describe("a dish already on the menu (findMenuMatches)", () => {
+  const existing = [
+    { categoryName: "Curries", name: "Chicken Tikka Masala", price: 18 },
+    { categoryName: "Chaat", name: "Dahi Puri", price: 7 },
+  ];
+  const row = (
+    id: string,
+    categoryName: string,
+    name: string,
+    price: number | null,
+    include = true,
+  ) => ({ id, categoryName, name, price, include });
+
+  it("flags a second copy at a different price, and at the same price", () => {
+    const matches = findMenuMatches(
+      [
+        row("a", "Curries", "chicken  tikka MASALA ", 19),
+        row("b", " chaat", "Dahi Puri", 7),
+      ],
+      existing,
+    );
+    expect(matches.get("a")).toEqual({ existingPrice: 18, samePrice: false });
+    expect(matches.get("b")).toEqual({ existingPrice: 7, samePrice: true });
+  });
+
+  it("ignores another section, an unticked row, and a new dish", () => {
+    const matches = findMenuMatches(
+      [
+        row("a", "Specials", "Chicken Tikka Masala", 19),
+        row("b", "Chaat", "Dahi Puri", 8, false),
+        row("c", "Chaat", "Pani Puri", 6),
+      ],
+      existing,
+    );
+    expect(matches.size).toBe(0);
+  });
+
+  it("an unpriced row that matches is flagged, never as the same price", () => {
+    expect(
+      findMenuMatches([row("a", "Chaat", "Dahi Puri", null)], existing).get(
+        "a",
+      ),
+    ).toEqual({ existingPrice: 7, samePrice: false });
   });
 });
