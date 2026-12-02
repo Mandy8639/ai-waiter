@@ -206,11 +206,11 @@ to you.
 The **Restaurants** card on `/admin` lists every restaurant (newest first, up to 300, with a search
 box and a "Switched off" filter). Each has three switches:
 
-| Switch              | What it stops                                                                      |
-| ------------------- | ---------------------------------------------------------------------------------- |
-| **AI waiter**       | The diners' AI waiter ("Ask the waiter" / "Ask the Chef")                          |
-| **Staff assistant** | The dashboard's "Waiter" button commands                                           |
-| **AI menu tools**   | Reading menu photos, Fill in dish details, nutrition estimates, translation drafts |
+| Switch              | What it stops                                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **AI waiter**       | The diners' AI waiter ("Ask the waiter" / "Ask the Chef")                                                               |
+| **Staff assistant** | The dashboard's "Waiter" button commands                                                                                |
+| **AI menu tools**   | Reading menu photos, Fill in dish details, nutrition estimates, translation drafts, drafted apologies to unhappy guests |
 
 - **Off overrides the restaurant's own settings.** It takes effect within a minute (each server
   caches a restaurant's switches for 60 seconds). Turning one off asks for a short reason, kept for
@@ -227,7 +227,10 @@ box and a "Switched off" filter). Each has three switches:
   - `sendChatMessage` and `isAiWaiterAvailable` (waiter);
   - `sendStaffCommand` and `applyStaffAction` (staff assistant);
   - `startMenuImport`, `extractUploadedImport`, `suggestDetailsBatch`, `estimateMissingNutrition`
-    and `draftMissingTranslations` (AI menu tools).
+    and `draftMissingTranslations` (AI menu tools), and since 2026-12-02 the drafted apology
+    to an unhappy guest (`draftApology()`, in the review sweep and the hub's "Redraft with AI"):
+    with the switch off the sweep uses the hand-written template and Redraft answers with the
+    switched-off message.
 
   `tests/unit/restaurant-switches.test.ts` pins every one.
 
@@ -298,6 +301,25 @@ changes**.
     (`src/lib/billing/public-pricing.ts`, cached a minute).
   - The Payments page already read plans from the database.
 
-## Still to come
+## The plan's status
 
-See the plan doc for the later phases.
+Checked against "Tableside Admin Page — What We're Building" (2026-10-19) on 2026-12-02: **all
+eight phases are built** — 1–3 (foundation, change models with Test, spending/history/undo/reset)
+and 4–8 above, each with its migration and tests:
+
+| Phase | Migration                                        | Tests                                                                       |
+| ----- | ------------------------------------------------ | --------------------------------------------------------------------------- |
+| 4     | `20261028090000_ai_usage.sql`                    | `ai-usage.test.ts`, `ai-usage-core.test.ts`                                 |
+| 5     | none (uses the Phase 2 harness)                  | `admin-compare-core.test.ts`, `admin-compare-card.test.tsx`                 |
+| 6     | `20261030090000_restaurant_ai_switches.sql`      | `restaurant-ai-switches.test.ts`, `restaurant-switches.test.ts`             |
+| 7     | `20261031090000_waiter_model_per_restaurant.sql` | `waiter-model-overrides.test.ts`                                            |
+| 8     | `20261101090000_plan_prices_admin.sql`           | `plan-prices-admin.test.ts`, `platform-plans.test.ts`, `plan-admin.test.ts` |
+
+Two "done when" checks need a person with production access and aren't automated: Phase 4's cost
+table against OpenRouter's Activity page for a test week, and Phase 8's Stripe test-mode price
+change (live changes stay locked behind `ADMIN_LIVE_PRICE_CHANGES=1`).
+
+Deliberately **not** built, per the plan: editing the waiter's system prompt from `/admin`, the fine
+limits (reply length, tool calls per reply, messages per 10 minutes — Vercel variables), dish photo
+generation (costs money per image; off), and switching provider between OpenRouter and Anthropic
+(a different key — a Vercel change).

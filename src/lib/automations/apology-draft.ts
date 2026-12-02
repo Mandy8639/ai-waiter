@@ -1,6 +1,7 @@
 import "server-only";
 
 import { freeModelDraft } from "@/lib/ai/free-draft";
+import { isAiFeatureAllowed } from "@/lib/admin/restaurant-switches";
 import {
   acceptApologyDraft,
   apologyPrompt,
@@ -23,11 +24,18 @@ export interface ApologyDraft {
  * retried, and in the end replaced by the hand-written template. Always
  * returns a draft; it is a draft, and nothing is sent until the owner
  * edits (or not) and presses Send.
+ *
+ * Tableside's per-restaurant "AI menu tools" switch (owner_tools, admin
+ * Phase 6) covers this draft too: with it off, no model is asked and the
+ * hand-written template is the draft.
  */
 export async function draftApology(
   context: ApologyContext,
   options: { restaurantId: string; budgetMs?: number; maxAttempts?: number },
 ): Promise<ApologyDraft> {
+  if (!(await isAiFeatureAllowed(options.restaurantId, "owner_tools"))) {
+    return { text: templateApology(context), source: "template" };
+  }
   const { system, user } = apologyPrompt(context);
   try {
     const result = await freeModelDraft({
