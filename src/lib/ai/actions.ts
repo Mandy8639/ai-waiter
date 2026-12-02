@@ -32,6 +32,8 @@ export interface SendChatMessageResult {
    * answers (src/lib/chef/core.ts). It changes nothing the waiter says.
    */
   safety?: boolean;
+  /** The waiter couldn't answer (watchdog): show the "ask your server" state. */
+  degraded?: boolean;
 }
 
 /**
@@ -87,7 +89,7 @@ export async function sendChatMessage(
     message,
   });
 
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) return { error: result.error, degraded: result.degraded };
 
   // Best effort: a card is a convenience on top of a reply the diner
   // already has, so a failed lookup drops the cards, never the reply.

@@ -12,6 +12,8 @@ import { buildHistoryMessages, buildRecentToolContext } from "./history";
 import { isRateLimited } from "./rate-limit";
 import { logAiTurn, logAiToolCall, logAiError } from "./logging";
 import { categorizeAiError } from "./provider-error";
+import { reportWaiterTurn } from "./watchdog";
+import { ASK_YOUR_SERVER_TEXT } from "./watchdog-core";
 import {
   looksLikeAllergenQuestion,
   looksLikeMenuFactQuestion,
@@ -73,6 +75,12 @@ export interface SendAiMessageResult {
    * come from the model.
    */
   mentionedItems?: MentionedMenuItem[];
+  /**
+   * The waiter couldn't answer at all (the model failed): the diner is
+   * shown the "ask your server" state rather than a retry loop. Set
+   * alongside ok: false. See src/lib/ai/watchdog-core.ts.
+   */
+  degraded?: boolean;
 }
 
 const userMessageSchema = z.string().trim().min(1);
@@ -251,6 +259,11 @@ export async function sendAiMessage(
         provider: aiConfig.provider,
         outcome: "tool_limit_exceeded",
       });
+      await reportWaiterTurn({
+        outcome: "tool_limit_exceeded",
+        latencyMs: Date.now() - start,
+        model: loopResult.servedModel ?? configuredModel,
+      });
     }
 
     if (loopResult.guardCorrectionExhausted) {
@@ -279,6 +292,18 @@ export async function sendAiMessage(
               isCartStateGuard ? "cartState" : "menuFact",
               replyLanguage,
             );
+      const guardOutcome = isCartStateGuard
+        ? "cart_state_guard_exhausted"
+        : loopResult.exhaustedGuardId === MENU_CLAIM_GUARD_ID
+          ? "menu_claim_guard_exhausted"
+          : loopResult.exhaustedGuardId === ALLERGEN_SOURCE_GUARD_ID
+            ? "allergen_source_guard_exhausted"
+            : "menu_fact_guard_exhausted";
+      await reportWaiterTurn({
+        outcome: guardOutcome,
+        latencyMs: Date.now() - start,
+        model: loopResult.servedModel ?? configuredModel,
+      });
       logAiTurn({
         restaurantId,
         customerSessionId,
@@ -290,13 +315,7 @@ export async function sendAiMessage(
         // menu-claim guard (phase D) fires on a price or halal claim the
         // model VOLUNTEERED, which is a different failure to investigate
         // from one where the customer asked and the model wouldn't look.
-        outcome: isCartStateGuard
-          ? "cart_state_guard_exhausted"
-          : loopResult.exhaustedGuardId === MENU_CLAIM_GUARD_ID
-            ? "menu_claim_guard_exhausted"
-            : loopResult.exhaustedGuardId === ALLERGEN_SOURCE_GUARD_ID
-              ? "allergen_source_guard_exhausted"
-              : "menu_fact_guard_exhausted",
+        outcome: guardOutcome,
       });
     }
 
@@ -348,6 +367,14 @@ export async function sendAiMessage(
         provider: aiConfig.provider,
         outcome: "ok",
       });
+      // The watchdog: a reply that was only the "didn't catch that"
+      // fallback, or one slow enough that the diner likely gave up.
+      await reportWaiterTurn({
+        outcome: "ok",
+        latencyMs: Date.now() - start,
+        model: loopResult.servedModel ?? configuredModel,
+        noAnswer: !loopResult.finalText && !answeredFromLookups,
+      });
     }
 
     const repliedNormally =
@@ -381,10 +408,17 @@ export async function sendAiMessage(
       provider: aiConfig.provider,
       outcome: "provider_error",
     });
+    // The owner hears about it (watchdog), and the diner is pointed at a
+    // person instead of being left to retry a silent waiter.
+    await reportWaiterTurn({
+      outcome: "provider_error",
+      latencyMs: Date.now() - start,
+      model: configuredModel,
+    });
     return {
       ok: false,
-      error:
-        "The AI waiter is having trouble responding right now. Please try again in a moment.",
+      degraded: true,
+      error: ASK_YOUR_SERVER_TEXT,
     };
   }
 }

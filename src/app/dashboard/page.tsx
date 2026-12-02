@@ -10,7 +10,10 @@ import {
   QrCode,
   ShieldAlert,
   UtensilsCrossed,
+  Bot,
 } from "lucide-react";
+import { getWaiterHealth, type WaiterHealth } from "@/lib/ai/watchdog-queries";
+import { INCIDENT_LABELS, type IncidentKind } from "@/lib/ai/watchdog-core";
 import { Badge } from "@/components/ui/badge";
 import { requireCurrentRestaurant } from "@/lib/restaurants/require-current-restaurant";
 import { getDashboardOverview } from "@/lib/dashboard/overview";
@@ -74,9 +77,15 @@ function StatCard({
 
 export default async function DashboardOverviewPage() {
   const { restaurant } = await requireCurrentRestaurant();
-  const [overview, openRequests] = await Promise.all([
+  // The AI waiter watchdog is owner/manager information, like its RLS.
+  const seesWaiterHealth =
+    restaurant.role === "owner" || restaurant.role === "manager";
+  const [overview, openRequests, waiterHealth] = await Promise.all([
     getDashboardOverview(restaurant.id, restaurant.role),
     loadOpenRequests(restaurant.id),
+    seesWaiterHealth
+      ? getWaiterHealth(restaurant.id).catch(() => null)
+      : Promise.resolve(null as WaiterHealth | null),
   ]);
 
   const todayLabel = new Intl.DateTimeFormat("en-US", {
@@ -120,6 +129,15 @@ export default async function DashboardOverviewPage() {
         text: `${overview.pendingBookings} booking ${overview.pendingBookings === 1 ? "request needs" : "requests need"} an answer`,
         href: "/dashboard/reservations",
         action: "Review",
+      },
+    waiterHealth !== null &&
+      waiterHealth.summary.lastHour > 0 && {
+        icon: Bot,
+        text: waiterHealth.summary.waiterDown
+          ? `The AI waiter couldn't reach its model ${waiterHealth.summary.providerErrorsLastHour} times in the last hour — diners are being asked to call a server, so keep an eye on the floor`
+          : `The AI waiter had trouble with ${waiterHealth.summary.lastHour} ${waiterHealth.summary.lastHour === 1 ? "reply" : "replies"} in the last hour`,
+        href: "/dashboard#waiter-health",
+        action: "See what happened",
       },
     overview.allergenSuggestionsToConfirm > 0 && {
       icon: ShieldAlert,
@@ -234,6 +252,64 @@ export default async function DashboardOverviewPage() {
               </Link>
             );
           })}
+        </section>
+      )}
+
+      {waiterHealth !== null && waiterHealth.summary.total > 0 && (
+        <section
+          id="waiter-health"
+          aria-labelledby="waiter-health-heading"
+          className="flex scroll-mt-24 flex-col gap-3"
+        >
+          <div className="flex flex-col gap-1">
+            <h2 id="waiter-health-heading" className="type-heading">
+              AI waiter · last 24 hours
+            </h2>
+            <p className="type-body-sm text-muted-foreground">
+              {waiterHealth.summary.total}{" "}
+              {waiterHealth.summary.total === 1 ? "reply" : "replies"} where the
+              waiter failed, fell back or was very slow. Each time, the diner
+              was shown a safe fallback or asked to call a server — they could
+              always keep ordering from the menu.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-1">
+            {(Object.keys(INCIDENT_LABELS) as IncidentKind[])
+              .filter((kind) => waiterHealth.summary.byKind[kind])
+              .map((kind) => (
+                <p key={kind} className="type-body-sm">
+                  <span className="font-semibold">
+                    {waiterHealth.summary.byKind[kind]}
+                  </span>{" "}
+                  <span className="text-muted-foreground">
+                    {INCIDENT_LABELS[kind].toLowerCase()}
+                  </span>
+                </p>
+              ))}
+          </div>
+          <ul className="bg-card shadow-card flex flex-col divide-y rounded-xl border">
+            {waiterHealth.recent.map((incident) => (
+              <li
+                key={incident.id}
+                className="type-body-sm flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5"
+              >
+                <span>
+                  {INCIDENT_LABELS[incident.kind]}
+                  {incident.table && (
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {incident.table}
+                    </span>
+                  )}
+                </span>
+                <span className="type-caption text-muted-foreground">
+                  {timeFormat.format(new Date(incident.createdAt))} ·{" "}
+                  {(incident.latencyMs / 1000).toFixed(1)}s
+                  {incident.model ? ` · ${incident.model}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

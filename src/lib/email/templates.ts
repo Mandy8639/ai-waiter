@@ -72,6 +72,8 @@ export interface DailySummaryData {
   cancelledCount: number;
   tableRequestCount: number;
   topItems: Array<{ name: string; quantity: number }>;
+  /** Waiter replies the AI watchdog flagged that day (20261206090000). */
+  aiIncidentCount?: number;
   reportsUrl: string;
   settingsUrl: string;
 }
@@ -95,6 +97,9 @@ export function renderDailySummary(data: DailySummaryData): EmailMessage {
       : "",
     data.tableRequestCount > 0
       ? `Tables asked for a waiter or the bill ${plural(data.tableRequestCount, "time", "times")}.`
+      : "",
+    data.aiIncidentCount && data.aiIncidentCount > 0
+      ? `The AI waiter had trouble with ${plural(data.aiIncidentCount, "reply", "replies")} (failed, fell back or was very slow) — the details are on your dashboard.`
       : "",
   ].filter(Boolean);
 

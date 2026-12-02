@@ -124,6 +124,9 @@ export function AiWaiterPanel({
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // The waiter couldn't answer at all (src/lib/ai/watchdog-core.ts): point
+  // the diner at a person until a reply comes through again.
+  const [waiterDown, setWaiterDown] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -206,8 +209,10 @@ export function AiWaiterPanel({
       const result = await sendChatMessage(restaurantSlug, trimmed);
       if (result.error) {
         setError(result.error);
+        setWaiterDown(Boolean(result.degraded));
         return;
       }
+      setWaiterDown(false);
       if (result.reply) {
         setMessages((prev) => [
           ...prev,
@@ -446,13 +451,22 @@ export function AiWaiterPanel({
           (chef && moment.placement === "error" ? (
             <div className="flex items-center gap-2.5 border-t px-5 pt-2.5">
               <ChefArt pose={moment.pose} size={32} />
-              <p className="type-caption text-destructive" role="alert">
+              <p
+                className={cn(
+                  "type-caption",
+                  waiterDown ? "text-foreground" : "text-destructive",
+                )}
+                role="alert"
+              >
                 {error}
               </p>
             </div>
           ) : (
             <p
-              className="type-caption text-destructive border-t px-5 pt-2.5"
+              className={cn(
+                "type-caption border-t px-5 pt-2.5",
+                waiterDown ? "text-foreground" : "text-destructive",
+              )}
               role="alert"
             >
               {error}
@@ -462,7 +476,7 @@ export function AiWaiterPanel({
         <div className="border-t px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {/* Above the disclaimer and the composer: the diner who wants a
               person is not going to read either first. */}
-          <ServiceRequestButtons />
+          <ServiceRequestButtons highlightWaiter={waiterDown} />
           {/* With the Chef, the welcome shows the first-use line; this
               permanent one takes over once the conversation starts. */}
           {!(chef && showWelcome) && (
