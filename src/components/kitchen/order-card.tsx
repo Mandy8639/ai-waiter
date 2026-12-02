@@ -31,6 +31,7 @@ import {
 } from "@/lib/kitchen/stations-core";
 import { useElapsedLabel } from "./use-elapsed-label";
 import { startsLater } from "@/lib/pickup/board-core";
+import { minutesLate } from "@/lib/kitchen/delay-core";
 
 const SPICE_WORDS: Record<string, string> = {
   none: "no spice",
@@ -169,10 +170,13 @@ export function OrderCard({
   station,
   progress,
   now,
+  lateAfterMinutes,
 }: {
   order: KitchenOrder;
   /** The board's clock (ms), for whether a pickup order is due to start. Without it, treated as due. */
   now?: number;
+  /** The restaurant's kitchen_delay_minutes (0 = off); without it no "Late" badge. */
+  lateAfterMinutes?: number;
   role: Role;
   isPending: boolean;
   onTransition: (orderId: string, target: OrderStatus) => void;
@@ -201,6 +205,11 @@ export function OrderCard({
   // Dimmed and sorted down: accepted and not yet due (startsLater).
   // The badge's wording only asks whether the start time has come.
   const later = now !== undefined && startsLater(order, now);
+  // Kitchen-delay alerts (20261207090000): the same rule as the push.
+  const late =
+    now !== undefined && lateAfterMinutes !== undefined
+      ? minutesLate(order, now, lateAfterMinutes)
+      : null;
   const startDue =
     order.pickup === null ||
     now === undefined ||
@@ -239,6 +248,14 @@ export function OrderCard({
         <div className="flex flex-col items-end gap-1">
           {order.status === "pending" && (
             <Badge variant="destructive">New</Badge>
+          )}
+          {late !== null && (
+            <Badge
+              variant="destructive"
+              aria-label={`Running late: ${late} minutes`}
+            >
+              Late
+            </Badge>
           )}
           {/*
             In words, not only in the card's dimming: a pickup order's start

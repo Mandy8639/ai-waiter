@@ -9,6 +9,7 @@ import {
   Plus,
   QrCode,
   ShieldAlert,
+  Timer,
   UtensilsCrossed,
   Bot,
 } from "lucide-react";
@@ -19,6 +20,7 @@ import { requireCurrentRestaurant } from "@/lib/restaurants/require-current-rest
 import { getDashboardOverview } from "@/lib/dashboard/overview";
 import { ServiceRequestQueue } from "@/components/dashboard/service-request-queue";
 import { loadOpenRequests } from "@/lib/table-requests/actions";
+import { getLateKitchenOrders } from "@/lib/kitchen/delay";
 import { formatPrice } from "@/lib/format/price";
 import { STATUS_LABELS, type OrderStatus } from "@/lib/orders/status";
 import { cn } from "@/lib/utils";
@@ -80,12 +82,13 @@ export default async function DashboardOverviewPage() {
   // The AI waiter watchdog is owner/manager information, like its RLS.
   const seesWaiterHealth =
     restaurant.role === "owner" || restaurant.role === "manager";
-  const [overview, openRequests, waiterHealth] = await Promise.all([
+  const [overview, openRequests, waiterHealth, lateOrders] = await Promise.all([
     getDashboardOverview(restaurant.id, restaurant.role),
     loadOpenRequests(restaurant.id),
     seesWaiterHealth
       ? getWaiterHealth(restaurant.id).catch(() => null)
       : Promise.resolve(null as WaiterHealth | null),
+    getLateKitchenOrders(restaurant.id),
   ]);
 
   const todayLabel = new Intl.DateTimeFormat("en-US", {
@@ -114,6 +117,17 @@ export default async function DashboardOverviewPage() {
 
   // Only things someone should act on, each linking to where they act.
   const attention = [
+    // Kitchen-delay alerts (20261207090000): first, because a diner is
+    // already waiting on each of these.
+    lateOrders.length > 0 && {
+      icon: Timer,
+      text:
+        lateOrders.length === 1
+          ? `Order #${lateOrders[0].orderNumber} is running late — ${lateOrders[0].minutesWaiting} min since it should have started`
+          : `${lateOrders.length} orders are running late — the longest ${Math.max(...lateOrders.map((o) => o.minutesWaiting))} min`,
+      href: "/dashboard/kitchen",
+      action: "Open kitchen",
+    },
     overview.awaitingAcceptance > 0 && {
       icon: ChefHat,
       text: `${overview.awaitingAcceptance} ${overview.awaitingAcceptance === 1 ? "order is" : "orders are"} waiting to be accepted`,
@@ -236,7 +250,7 @@ export default async function DashboardOverviewPage() {
             const Icon = item.icon;
             return (
               <Link
-                key={item.href}
+                key={item.text}
                 href={item.href}
                 className="border-warning/40 bg-warning/10 hover:bg-warning/15 focus-visible:ring-ring/50 flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors focus-visible:ring-3 focus-visible:outline-none"
               >

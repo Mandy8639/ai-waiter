@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { isValidKitchenDelay } from "@/lib/kitchen/delay-core";
 import { authorizeRestaurantAction } from "@/lib/restaurants/authorize";
 import { toFriendlyError } from "@/lib/errors/database-error";
 import { emptyToUndefined, toBoolean, toNumber } from "@/lib/forms/form-data";
@@ -225,5 +226,41 @@ export async function updateEmailPreferences(
     return { error: "Couldn't save your email settings. Please try again." };
 
   revalidatePath("/dashboard/settings");
+  return { success: true };
+}
+
+/** Kitchen-delay alerts (20261207090000). Owners and managers; the database checks the range too. */
+export async function updateKitchenDelay(
+  restaurantId: string,
+  _prevState: SettingsFormState,
+  formData: FormData,
+): Promise<SettingsFormState> {
+  const auth = await authorizeRestaurantAction(restaurantId, [
+    "owner",
+    "manager",
+  ]);
+  if (!auth.ok) return { error: auth.error };
+
+  // Blank is not "off": off is a deliberate 0.
+  const minutes = toNumber(formData.get("kitchenDelayMinutes"), Number.NaN);
+  if (!isValidKitchenDelay(minutes)) {
+    return {
+      fieldErrors: {
+        kitchenDelayMinutes: [
+          "Enter a whole number of minutes from 5 to 180, or 0 to turn alerts off.",
+        ],
+      },
+    };
+  }
+
+  // kitchen_delay_minutes postdates database.types.ts.
+  const { error } = await auth.context.supabase
+    .from("restaurant_settings")
+    .update({ kitchen_delay_minutes: minutes } as never)
+    .eq("restaurant_id", restaurantId);
+  if (error) return { error: toFriendlyError(error, "settings") };
+
+  revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/kitchen");
   return { success: true };
 }

@@ -135,6 +135,7 @@ export function KitchenBoard({
   stations = NO_STATIONS,
   toolbar,
   kitchenPrinter = false,
+  lateAfterMinutes,
 }: {
   restaurantId: string;
   /** For printed tickets. */
@@ -149,6 +150,8 @@ export function KitchenBoard({
   toolbar?: React.ReactNode;
   /** A network kitchen printer is set up, so a ticket can be reprinted on it. */
   kitchenPrinter?: boolean;
+  /** Kitchen-delay alerts (20261207090000): minutes until a card shows "Late"; 0 = off. */
+  lateAfterMinutes?: number;
 }) {
   const [orders, setOrders] = useState<KitchenOrder[]>(initialOrders);
   const [detailOrder, setDetailOrder] = useState<KitchenOrder | null>(null);
@@ -899,6 +902,7 @@ export function KitchenBoard({
                     key={order.id}
                     order={order}
                     now={now}
+                    lateAfterMinutes={lateAfterMinutes}
                     role={role}
                     isPending={pendingIds.has(order.id)}
                     onTransition={handleTransition}

@@ -23,7 +23,7 @@
  *      nothing.
  */
 
-export type PushEventKind = "order" | "table_request";
+export type PushEventKind = "order" | "table_request" | "kitchen_delay";
 
 export interface PushPayload {
   title: string;
@@ -195,6 +195,30 @@ export function orderRingPayload(
         ? `Order #${order.orderNumber} is waiting`
         : "An order is waiting",
     body: `${first.body} · tap to accept`,
+  };
+}
+
+/**
+ * An accepted order that's still not cooked past the restaurant's
+ * threshold (20261207090000_kitchen_delay_alerts.sql). Once per order,
+ * its own tag and group, so it rings rather than replacing the order's
+ * first alert. The same lock-screen rule as the first alert: where and
+ * how long, never what.
+ */
+export function kitchenDelayPayload(
+  order: Parameters<typeof orderPayload>[0],
+  minutesWaiting: number,
+): PushPayload {
+  return {
+    title:
+      order.orderNumber !== null
+        ? `Order #${order.orderNumber} is running late`
+        : "An order is running late",
+    body: `${tableLabel(order.table)} · ${minutesWaiting} min since it should have started`,
+    url: "/dashboard/kitchen",
+    tag: `delay-${order.id}`,
+    group: `delay-${order.id}`,
+    urgent: true,
   };
 }
 

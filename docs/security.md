@@ -1104,6 +1104,26 @@ someone confirms or cancels it (`20261012090000_order_ring.sql`, `ringPendingOrd
   `select vault.create_secret('https://tableside.menu/api/cron/order-ring', 'order_ring_url');`
   `select vault.create_secret('<the same value>', 'order_ring_secret');`
 
+## Kitchen-delay alerts
+
+`20261207090000_kitchen_delay_alerts.sql`. The order ring makes sure a new order is noticed; this
+makes sure an accepted one isn't forgotten. An order still `pending`, `confirmed` or `preparing`
+`kitchen_delay_minutes` after the kitchen should have started it (placement, or a pickup order's
+ticket release) is **late** — 25 minutes by default, set under Settings → Kitchen delay alerts, 0 to
+turn off.
+
+- **One push per late order**, to the restaurant's kitchen devices: "Order #12 is running late ·
+  Table 4 · 27 min since it should have started" — where and how long, never what (the lock-screen
+  rule). Claimed once in `push_dispatches` (kind `kitchen_delay`) by `claim_kitchen_delays()`,
+  service role only.
+- **No new scheduler or secret.** The order-ring `pg_cron` job already wakes when
+  `order_rings_due()` says so; that gate now also opens for a late order not yet alerted, and
+  `ringPendingOrders()` sends the delay alerts in the same round.
+- **Live everywhere else.** The dashboard overview's "needs attention" list and the kitchen board's
+  "Late" badge read lateness live (`get_late_kitchen_orders()`, members of that restaurant only;
+  `src/lib/kitchen/delay-core.ts` mirrors the rule for the board's clock), so an order stops being
+  late the moment it moves to ready. Orders older than six hours are ignored: lost, not late.
+
 ## Android: orders that ring until accepted
 
 The Android app is native (Capacitor, `android/`) from 1.2.0; 1.0.0 and 1.1.0 were a TWA. Its
