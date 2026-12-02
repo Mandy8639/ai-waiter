@@ -24,6 +24,8 @@ import {
   type MenuListRow,
 } from "@/lib/menu-images/menu-item-rows";
 import { getPublicRestaurantBySlug } from "@/lib/customer/restaurant";
+import { GuestCaptureCard } from "@/components/customer/guest-capture-card";
+import { getGuestCaptureState } from "@/lib/guests/capture-queries";
 import { MenuLanguagePicker } from "@/components/customer/menu-language-picker";
 import { getDinerTranslations } from "@/lib/translations/queries";
 import { getConfirmedNutrition } from "@/lib/nutrition/queries";
@@ -104,6 +106,17 @@ export default async function MenuPage({
 
   const search = q?.trim() ?? "";
   const diet = parseDietFilters(dietParam);
+  // Growth Suite A1: offer the capture card only to a guest seated at
+  // THIS restaurant, while the restaurant has it switched on, who hasn't
+  // already captured during this sitting. Null (signed-out browsing, a
+  // session elsewhere, any error) simply means no card — the menu is
+  // the point of the page.
+  const captureState = await getGuestCaptureState();
+  const showCaptureCard =
+    captureState !== null &&
+    captureState.restaurantId === restaurant.id &&
+    captureState.enabled &&
+    !captureState.captured;
   const supabase = await createClient();
   // Phase K: approved translations in the diner's language, if any.
   const translations = await getDinerTranslations(restaurant.id);
@@ -364,6 +377,7 @@ export default async function MenuPage({
             </p>
           )}
           <AskWaiterCard />
+          {showCaptureCard && <GuestCaptureCard />}
         </>
       ) : (
         <h1 className="sr-only">{restaurant.name} menu</h1>

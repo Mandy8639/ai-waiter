@@ -97,6 +97,9 @@ const SIGNED_IN_ONLY = [
   "attach_payment_checkout_session",
   "attach_refund_stripe_id",
   "cancel_pending_refund",
+  // Guest capture (20261203090000): capture derives the restaurant from
+  // the caller's own session; the state check answers for that session.
+  "capture_guest",
   "cart_belongs_to_caller",
   "commit_menu_import",
   "confirm_menu_item_allergens",
@@ -112,6 +115,7 @@ const SIGNED_IN_ONLY = [
   "get_public_payment_settings",
   "get_takings_by_method",
   "get_takings_summary",
+  "guest_capture_state",
   "is_restaurant_manager_or_owner",
   "is_restaurant_member",
   "is_valid_order_status_transition",

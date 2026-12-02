@@ -20,6 +20,7 @@ import {
   Sparkles,
   UtensilsCrossed,
   Users,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import type { RestaurantRole } from "@/lib/restaurants/get-user-restaurants";
@@ -223,6 +224,18 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/dashboard/feedback",
     group: "Business",
     icon: MessageSquare,
+    roles: MANAGERS,
+  },
+  // Growth Suite: guest capture and the Guest Book, and the home of
+  // every automation that follows. Not fullOnly — capture is part of
+  // the basic offer (a QR menu that brings guests back), not a money
+  // page. Owners and managers only: the Guest Book is diners' contact
+  // details.
+  {
+    label: "Automations",
+    href: "/dashboard/automations",
+    group: "Business",
+    icon: Zap,
     roles: MANAGERS,
   },
   {
