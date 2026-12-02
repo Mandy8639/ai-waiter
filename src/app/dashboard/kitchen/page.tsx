@@ -1,3 +1,4 @@
+import { getKitchenDelayMinutes } from "@/lib/kitchen/delay";
 import {
   BusyModeBanners,
   BusyModeButton,
@@ -32,11 +33,12 @@ export const metadata = {
  */
 export default async function KitchenPage() {
   const { restaurant } = await requireCurrentRestaurant();
-  const [orders, stations, busy, print] = await Promise.all([
+  const [orders, stations, busy, print, lateAfterMinutes] = await Promise.all([
     getActiveOrdersForRestaurant(restaurant.id),
     getKitchenStations(restaurant.id),
     getKitchenStatusRow(restaurant.id),
     getPrintCapabilities(restaurant.id),
+    getKitchenDelayMinutes(restaurant.id),
   ]);
   const canManageStations =
     restaurant.role === "owner" || restaurant.role === "manager";
@@ -59,6 +61,7 @@ export default async function KitchenPage() {
           initialOrders={orders}
           stations={stations}
           kitchenPrinter={print.kitchen}
+          lateAfterMinutes={lateAfterMinutes}
           toolbar={
             <>
               <BusyModeButton />

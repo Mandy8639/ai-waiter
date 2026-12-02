@@ -50,6 +50,10 @@ const SERVER_ONLY = [
   "review_requests_due",
   // AI waiter watchdog (20261206090000): the daily summary's count.
   "count_ai_waiter_incidents",
+  // Kitchen-delay alerts (20261207090000): the scheduler's claim and the
+  // internal finder behind it.
+  "claim_kitchen_delays",
+  "kitchen_late_orders",
   // Monday digest (20261208090000): one restaurant's week, for the cron.
   "get_weekly_digest",
 ];
@@ -150,6 +154,8 @@ const SIGNED_IN_ONLY = [
   "claim_recovery_apology",
   "finish_recovery_apology",
   "dismiss_recovery_alert",
+  // Kitchen-delay alerts (20261207090000): members of that restaurant only.
+  "get_late_kitchen_orders",
   "set_my_guest_alert_email",
   // Monday digest (20261208090000): the caller's own row only.
   "set_my_weekly_digest_email",

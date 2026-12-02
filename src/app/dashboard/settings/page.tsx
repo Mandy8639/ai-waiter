@@ -25,6 +25,8 @@ import { StoreLinks } from "@/components/marketing/store-links";
 import { OperationalSettingsForm } from "@/components/settings/operational-settings-form";
 import { AiPersonaForm } from "@/components/settings/ai-persona-form";
 import { EmailPreferencesForm } from "@/components/settings/email-preferences-form";
+import { KitchenDelayForm } from "@/components/settings/kitchen-delay-form";
+import { getKitchenDelayMinutes } from "@/lib/kitchen/delay";
 import { toAiPersona } from "@/lib/ai/persona";
 import { HeroVideoManager } from "@/components/dashboard/hero-video-manager";
 import { loadOwnerHeroVideoState } from "@/lib/hero-video/owner-state";
@@ -34,6 +36,7 @@ import { requireCurrentRestaurant } from "@/lib/restaurants/require-current-rest
 import {
   updateAiPersona,
   updateEmailPreferences,
+  updateKitchenDelay,
   updateOperationalSettings,
   updatePickupSettings,
   updateRestaurantProfile,
@@ -111,6 +114,8 @@ export default async function SettingsPage() {
     email_guest_alerts?: boolean;
     email_weekly_digest?: boolean;
   } | null;
+
+  const kitchenDelayMinutes = await getKitchenDelayMinutes(restaurant.id);
 
   const heroVideoState = await loadOwnerHeroVideoState(
     supabase,
@@ -296,6 +301,24 @@ export default async function SettingsPage() {
           </CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Kitchen delay alerts</CardTitle>
+          <CardDescription>
+            When an order is still not cooked this long after it should have
+            started, the kitchen&apos;s devices buzz once, the overview says so,
+            and its card on the kitchen board shows &ldquo;Late&rdquo;.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <KitchenDelayForm
+            action={updateKitchenDelay.bind(null, restaurant.id)}
+            defaultValue={kitchenDelayMinutes}
+            disabled={!canManage}
+          />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

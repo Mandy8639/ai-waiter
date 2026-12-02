@@ -120,10 +120,7 @@ wrong answer, and that lands on a diner.
 - **API**: OpenRouter's OpenAI-compatible Chat Completions endpoint
   (`POST https://openrouter.ai/api/v1/chat/completions`), called via plain `fetch` — no new SDK
   dependency, since this is the one endpoint `src/lib/ai/providers/openrouter.ts` needs.
-- **Model**: `dots-studio/dots-3-note-preview:free` first, then `nvidia/nemotron-3.5-super-vl:free`
-  and `cohere/north-mini-code:free` as fallbacks, by default (overridable via `AI_MODEL`; see
-  "Current entries" below — the history in this paragraph is how the first default was chosen).
-  Originally `minimax/minimax-m3:free`, which stopped being free on 2026-10-18. Chosen so
+- **Model**: `minimax/minimax-m3:free` by default (overridable via `AI_MODEL`). Chosen so
   `AI_PROVIDER=openrouter` + `OPENROUTER_API_KEY` alone is enough to develop against — no
   `AI_MODEL` tuning required to get a working tool-calling model. Selected on 2026-09-03 by
   running the app's own tool sequence (`search_menu` → `get_menu_item` → `add_item_to_cart`)
@@ -418,24 +415,15 @@ So every entry must first pass the same check: run this app's own tool sequence
 `add_item_to_cart` call** before telling the customer the item was added. Current entries and their
 results at the time of selection:
 
-| Model                                  | Vendor      | Vetting                                                         |
-| -------------------------------------- | ----------- | --------------------------------------------------------------- |
-| `dots-studio/dots-3-note-preview:free` | dots-studio | Held a real conversation in the app, 2026-09-05                 |
-| `nvidia/nemotron-3.5-super-vl:free`    | NVIDIA      | Waiter evaluation 2026-11-03: 55/57 (96.5%), supersedes PR #230 |
-| `cohere/north-mini-code:free`          | Cohere      | Waiter evaluation 2026-10-28: 92%                               |
-
-Replaced 2026-12-02: `minimax/minimax-m3:free` (no longer free since 2026-10-18 — it sat in the
-list as a fallback that could never answer) and, earlier, `nvidia/nemotron-3-ultra-550b-a55b:free`.
-The 48-visit waiter evaluation (`evals/README.md`) plays the real prompt, tools, loop and guards
-against the live model, which covers the tool-calling check above and much more.
+| Model                                    | Vendor  | Tool-loop result        |
+| ---------------------------------------- | ------- | ----------------------- |
+| `minimax/minimax-m3:free`                | MiniMax | 8/8, then 5/5 on re-vet |
+| `nvidia/nemotron-3-ultra-550b-a55b:free` | NVIDIA  | 5/5                     |
 
 Different vendors on purpose — two models behind one provider tend to fail together.
 `tests/unit/ai-default-model.test.ts` enforces the structural half of this (no aliases at any
 position, every entry pinned and `:free`, at least one fallback, no duplicates, more than one
-vendor) and, since 2026-12-02, that every entry is in the Admin page's tested waiter list, none is on
-the safety net's `NEVER_USE` list, none is the known-dead MiniMax model, and the list fills
-OpenRouter's three slots. It cannot run the evaluation; that judgement is yours before you edit the
-list.
+vendor). It cannot enforce the tool-calling half; that judgement is yours before you edit the list.
 
 ### Logging reports the model that actually ran
 
