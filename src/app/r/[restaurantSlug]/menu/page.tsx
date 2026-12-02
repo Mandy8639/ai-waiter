@@ -25,6 +25,7 @@ import {
 } from "@/lib/menu-images/menu-item-rows";
 import { getPublicRestaurantBySlug } from "@/lib/customer/restaurant";
 import { GuestCaptureCard } from "@/components/customer/guest-capture-card";
+import { GuestRewardBanner } from "@/components/customer/guest-reward-banner";
 import { getGuestCaptureState } from "@/lib/guests/capture-queries";
 import { MenuLanguagePicker } from "@/components/customer/menu-language-picker";
 import { getDinerTranslations } from "@/lib/translations/queries";
@@ -378,6 +379,7 @@ export default async function MenuPage({
           )}
           <AskWaiterCard />
           {showCaptureCard && <GuestCaptureCard />}
+          <GuestRewardBanner />
         </>
       ) : (
         <h1 className="sr-only">{restaurant.name} menu</h1>

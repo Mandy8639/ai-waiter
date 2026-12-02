@@ -1,12 +1,21 @@
 "use client";
 
 import { useState, useSyncExternalStore, useTransition } from "react";
+import { usePathname } from "next/navigation";
 import { Gift, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/dashboard/native-select";
 import { submitGuestCapture } from "@/lib/guests/capture-actions";
+import { rewardExpiryLabel } from "@/lib/guests/reward-core";
+
+interface CaptureReward {
+  code: string;
+  expiresAt: string;
+  rewardLabel: string;
+  emailed: boolean;
+}
 
 const DISMISS_KEY = "tableside-guest-capture-dismissed";
 const DISMISS_EVENT = "tableside-guest-capture-dismissed-changed";
@@ -71,8 +80,11 @@ export function GuestCaptureCard() {
   const [dismissed, setDismissed] = useState(false);
   const hidden = dismissed || dismissedFromStore;
   const [done, setDone] = useState(false);
+  const [reward, setReward] = useState<CaptureReward | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const pathname = usePathname();
+  const restaurantSlug = pathname?.split("/")[2] ?? undefined;
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -105,11 +117,13 @@ export function GuestCaptureCard() {
         birthdayDay,
         smsConsent,
         emailConsent,
+        restaurantSlug,
       });
       if (!result.ok) {
         setError(result.error ?? "Couldn't save that. Please try again.");
         return;
       }
+      setReward(result.reward ?? null);
       setDone(true);
     });
   }
@@ -125,10 +139,26 @@ export function GuestCaptureCard() {
         <h2 id="guest-capture-done-heading" className="type-dish">
           You&apos;re in — see you next time
         </h2>
-        <p className="type-body-sm text-muted-foreground">
-          Your free appetizer is saved against your phone number. Mention it
-          when you&apos;re seated on your next visit.
-        </p>
+        {reward ? (
+          <>
+            <p className="type-body-sm text-muted-foreground">
+              Your {reward.rewardLabel.toLowerCase()} is ready for your next
+              visit. Show this code when you order, or enter it in your cart:
+            </p>
+            <p className="text-2xl font-bold tracking-[0.2em]">{reward.code}</p>
+            <p className="type-body-sm text-muted-foreground">
+              It works once, until {rewardExpiryLabel(reward.expiresAt)}.
+              {reward.emailed
+                ? " We've emailed you a copy too."
+                : " Take a screenshot so you don't lose it."}
+            </p>
+          </>
+        ) : (
+          <p className="type-body-sm text-muted-foreground">
+            Your free appetizer is saved against your phone number. Mention it
+            when you&apos;re seated on your next visit.
+          </p>
+        )}
       </section>
     );
   }

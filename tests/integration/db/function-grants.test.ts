@@ -100,6 +100,10 @@ const SIGNED_IN_ONLY = [
   // Guest capture (20261203090000): capture derives the restaurant from
   // the caller's own session; the state check answers for that session.
   "capture_guest",
+  // Welcome reward (20261204090000): all four derive the guest and the
+  // restaurant from the caller's own session; a code is only ever
+  // applied with the phone it was issued to.
+  "apply_reward_code",
   "cart_belongs_to_caller",
   "commit_menu_import",
   "confirm_menu_item_allergens",
@@ -116,12 +120,15 @@ const SIGNED_IN_ONLY = [
   "get_takings_by_method",
   "get_takings_summary",
   "guest_capture_state",
+  "guest_reward_state",
   "is_restaurant_manager_or_owner",
+  "issue_welcome_reward",
   "is_restaurant_member",
   "is_valid_order_status_transition",
   "is_valid_reservation_status_transition",
   "link_restaurant_payment_account",
   "merge_orders_into_ticket",
+  "note_reward_code_attempt",
   "order_belongs_to_caller",
   "order_status_rank",
   "payment_refunded_total",
@@ -129,6 +136,7 @@ const SIGNED_IN_ONLY = [
   "platform_fee_minor_units",
   "recompute_order_status_from_groups",
   "record_cash_payment",
+  "remove_reward_code",
   "request_reservation",
   "reverse_cash_payment",
   "role_can_transition_order",

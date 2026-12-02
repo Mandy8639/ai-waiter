@@ -387,3 +387,57 @@ export function renderReceiptEmail(data: ReceiptEmailData): EmailMessage {
     text,
   };
 }
+
+// The welcome reward ----------------------------------------------------------
+
+export interface WelcomeRewardData {
+  restaurantName: string;
+  guestName: string;
+  /** What the code gets the guest, in the owner's own words ("Free Garlic Naan"). */
+  rewardLabel: string;
+  code: string;
+  /** "Dec 18" — the last day the code works. */
+  expiresLabel: string;
+  menuUrl: string;
+}
+
+/**
+ * The diner's copy of the code they were just shown on screen (Growth
+ * Suite A2). Transactional, not marketing: it exists because a code
+ * seen once on a phone in a restaurant is a code lost by Tuesday. It is
+ * only ever sent to a guest who gave the address for this offer and
+ * ticked the email box — capture-core.ts's consent, honoured here.
+ * Standalone markup like the receipt's: the owner layout's footer
+ * (email settings, reports links) is not a diner's business.
+ */
+export function renderWelcomeReward(data: WelcomeRewardData): EmailMessage {
+  const html = `<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#faf8f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f1a17;">
+    <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #ece6df;border-radius:12px;padding:24px;">
+      <h1 style="margin:0 0 4px;font-size:20px;line-height:1.3;">${escapeHtml(data.rewardLabel)} at ${escapeHtml(data.restaurantName)}</h1>
+      <p style="margin:0 0 16px;font-size:13px;color:#7a716a;">Your welcome reward, ${escapeHtml(data.guestName)}</p>
+      <p style="margin:0 0 12px;font-size:15px;line-height:1.5;">Show this code when you order on your next visit, or enter it in your cart:</p>
+      <p style="margin:0 0 16px;font-size:28px;font-weight:700;letter-spacing:3px;">${escapeHtml(data.code)}</p>
+      <p style="margin:0 0 12px;font-size:15px;line-height:1.5;">It works once, until ${escapeHtml(data.expiresLabel)}.</p>
+      ${button(data.menuUrl, "See the menu")}
+      <p style="margin:24px 0 0;font-size:13px;color:#7a716a;">You got this email because you asked us to save your free-appetizer offer at ${escapeHtml(data.restaurantName)}.</p>
+    </div>
+  </body>
+</html>`;
+  const text = [
+    `${data.rewardLabel} at ${data.restaurantName}`,
+    "",
+    `Your welcome code: ${data.code}`,
+    `It works once, until ${data.expiresLabel}. Show it when you order, or enter it in your cart.`,
+    "",
+    `Menu: ${data.menuUrl}`,
+    "",
+    `You got this email because you asked us to save your free-appetizer offer at ${data.restaurantName}.`,
+  ].join("\n");
+  return {
+    subject: `Your code for ${data.rewardLabel.toLowerCase()} at ${data.restaurantName}`,
+    html,
+    text,
+  };
+}

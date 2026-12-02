@@ -5,12 +5,18 @@ import { Card, CardContent } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AutomationToggle } from "@/components/dashboard/automation-toggle";
+import { RewardsSettingsForm } from "@/components/dashboard/rewards-settings-form";
 import { requireCurrentRestaurant } from "@/lib/restaurants/require-current-restaurant";
 import { setGuestCaptureEnabled } from "@/lib/guests/capture-actions";
+import { setGuestRewardsEnabled } from "@/lib/guests/reward-actions";
 import {
   getGuestBook,
   getGuestCaptureStats,
 } from "@/lib/guests/capture-queries";
+import {
+  getGuestRewardStats,
+  getRewardMenuOptions,
+} from "@/lib/guests/reward-queries";
 import { birthdayLabel } from "@/lib/guests/capture-core";
 import { cn } from "@/lib/utils";
 
@@ -20,11 +26,11 @@ export const metadata = {
 
 /**
  * Growth Suite: the one place for the automations that run between
- * visits. Batch 1 ships the hub and the first automation — guest
- * capture with its Guest Book. The reward/points and review cards are
- * shown as what they are (next in this batch), with no switches and no
- * numbers, rather than left invisible until they exist: an owner
- * planning around them should be able to see what's coming, and a card
+ * visits. Batch 1 ships the hub, guest capture with its Guest Book,
+ * and the welcome reward with loyalty points. The reviews card is
+ * shown as what it is (next in this batch), with no switch and no
+ * numbers, rather than left invisible until it exists: an owner
+ * planning around it should be able to see what's coming, and a card
  * that pretends to work would be worse than an honest placeholder.
  *
  * Owners and managers only, matching the Guest Book's RLS: the list
@@ -43,9 +49,11 @@ export default async function AutomationsPage({
   const params = await searchParams;
   const search = params.q ?? "";
 
-  const [stats, guests] = await Promise.all([
+  const [stats, guests, rewardStats, rewardOptions] = await Promise.all([
     getGuestCaptureStats(restaurant.id),
     getGuestBook(restaurant.id, search),
+    getGuestRewardStats(restaurant.id),
+    getRewardMenuOptions(restaurant.id),
   ]);
 
   return (
@@ -187,23 +195,72 @@ export default async function AutomationsPage({
         </CardContent>
       </Card>
 
-      {/* Next in this batch: shown honestly, with nothing to switch on. */}
+      {/* A2 — welcome reward & loyalty points (live in this batch). */}
       <Card>
-        <CardContent className="flex items-start gap-3 pt-6">
-          <span
-            aria-hidden="true"
-            className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-full"
-          >
-            <Trophy className="size-5" />
-          </span>
-          <div className="flex flex-col gap-0.5">
-            <h2 className="type-dish">Welcome reward &amp; loyalty points</h2>
-            <p className="type-body-sm text-muted-foreground">
-              Next in this batch: the appetizer becomes a code the guest brings
-              back, and every visit earns points. It builds on the Guest Book
-              above, so capture comes first.
+        <CardContent className="flex flex-col gap-4 pt-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full"
+              >
+                <Trophy className="size-5" />
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <h2 className="type-dish">
+                  Welcome reward &amp; loyalty points
+                </h2>
+                <p className="type-body-sm text-muted-foreground">
+                  When a guest leaves their details (above), they get a code for
+                  the free item below — good once, for 14 days — and points for
+                  every dollar their served orders come to. The code is entered
+                  in the cart on the next visit and comes off that order; points
+                  show in the Guest Book and on the guest&apos;s own cart.
+                </p>
+              </div>
+            </div>
+            <AutomationToggle
+              action={setGuestRewardsEnabled.bind(null, restaurant.id)}
+              enabled={rewardStats.rewardsEnabled}
+              label="Welcome reward"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-x-8 gap-y-2">
+            <p className="type-body-sm">
+              <span className="font-semibold">{rewardStats.codesIssued}</span>{" "}
+              <span className="text-muted-foreground">codes issued</span>
+            </p>
+            <p className="type-body-sm">
+              <span className="font-semibold">{rewardStats.codesRedeemed}</span>{" "}
+              <span className="text-muted-foreground">codes redeemed</span>
+            </p>
+            <p className="type-body-sm">
+              <span className="font-semibold">{rewardStats.pointsGiven}</span>{" "}
+              <span className="text-muted-foreground">points given</span>
             </p>
           </div>
+
+          {!rewardStats.configured && (
+            <p className="type-body-sm text-muted-foreground">
+              Needs setup: pick the free dish or category below — until then,
+              guests are captured but no code is issued.
+            </p>
+          )}
+          {!rewardStats.emailConfigured && (
+            <p className="type-body-sm text-muted-foreground">
+              Email delivery needs setup: codes are shown on the guest&apos;s
+              screen at capture, but this server has no email configured
+              (RESEND_API_KEY), so no copy is emailed.
+            </p>
+          )}
+
+          <RewardsSettingsForm
+            restaurantId={restaurant.id}
+            stats={rewardStats}
+            options={rewardOptions}
+            currency={rewardOptions.currency}
+          />
         </CardContent>
       </Card>
 

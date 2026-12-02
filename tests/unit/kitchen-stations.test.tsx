@@ -33,6 +33,7 @@ function line(name: string, stationId: string | null): KitchenOrderItem {
     modifiers: [],
     spicePreference: null,
     notes: null,
+    rewardCode: null,
     ticketGroupId: null,
     stationId,
   };

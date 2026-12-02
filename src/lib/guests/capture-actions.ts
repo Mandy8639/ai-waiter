@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { authorizeRestaurantAction } from "@/lib/restaurants/authorize";
 import { parseGuestCapture } from "./capture-core";
+import { sendWelcomeRewardEmail } from "./reward-email";
 
 /**
  * Guest capture (Growth Suite A1, 20261203090000). Every rule — whose
@@ -11,11 +12,24 @@ import { parseGuestCapture } from "./capture-core";
  * lives in capture_guest() and is tested against Postgres in
  * tests/integration/db/guest-capture.test.ts. This file checks the shape
  * and turns error codes into sentences, the feedback/actions.ts shape.
+ *
+ * Since A2 (20261204090000), a successful capture also asks
+ * issue_welcome_reward() for the guest's code and, when the code is
+ * fresh and the guest ticked the email box, emails them their copy.
+ * Neither step can fail the capture: the details are saved either way,
+ * and the code is on the guest's screen before any email is attempted.
  */
 
 export interface GuestCaptureActionResult {
   ok: boolean;
   error?: string;
+  /** The guest's welcome code, when the restaurant's reward is configured and on. */
+  reward?: {
+    code: string;
+    expiresAt: string;
+    rewardLabel: string;
+    emailed: boolean;
+  } | null;
 }
 
 type Rpc = (
@@ -50,6 +64,8 @@ export async function submitGuestCapture(input: {
   birthdayDay: string;
   smsConsent: boolean;
   emailConsent: boolean;
+  /** For the emailed code's menu link; the capture itself never needs it. */
+  restaurantSlug?: string;
 }): Promise<GuestCaptureActionResult> {
   const parsed = parseGuestCapture({
     name: input.name,
@@ -65,20 +81,66 @@ export async function submitGuestCapture(input: {
   if (!parsed.ok) return { ok: false, error: parsed.error };
 
   const supabase = await createClient();
-  const { error } = await (supabase.rpc.bind(supabase) as unknown as Rpc)(
-    "capture_guest",
-    {
-      p_name: parsed.value.name,
-      p_phone_e164: parsed.value.phoneE164,
-      p_email: parsed.value.email,
-      p_birthday_md: parsed.value.birthdayMd,
-      p_sms_consent: parsed.value.smsConsent,
-      p_email_consent: parsed.value.emailConsent,
-    },
-  );
+  const rpc = supabase.rpc.bind(supabase) as unknown as Rpc;
+  const { error } = await rpc("capture_guest", {
+    p_name: parsed.value.name,
+    p_phone_e164: parsed.value.phoneE164,
+    p_email: parsed.value.email,
+    p_birthday_md: parsed.value.birthdayMd,
+    p_sms_consent: parsed.value.smsConsent,
+    p_email_consent: parsed.value.emailConsent,
+  });
   if (error) return { ok: false, error: friendly(error.message) };
 
-  return { ok: true };
+  // The code the capture promised. Issuance is idempotent per guest
+  // (issue_welcome_reward hands back the live code), so a re-capture
+  // in a later sitting shows the same code again rather than minting
+  // a second one. Best-effort throughout: no row (rewards off or not
+  // configured) or an error simply means no code on this card.
+  let reward: GuestCaptureActionResult["reward"] = null;
+  try {
+    const { data } = await rpc("issue_welcome_reward", {});
+    const row = Array.isArray(data) ? data[0] : null;
+    if (row) {
+      const issued = row as {
+        code: string;
+        expires_at: string;
+        reward_label: string;
+        guest_email: string | null;
+        email_consent: boolean;
+        restaurant_name: string;
+        freshly_issued: boolean;
+      };
+      let emailed = false;
+      if (
+        issued.freshly_issued &&
+        issued.guest_email &&
+        issued.email_consent &&
+        input.restaurantSlug
+      ) {
+        const sent = await sendWelcomeRewardEmail({
+          to: issued.guest_email,
+          guestName: parsed.value.name,
+          restaurantName: issued.restaurant_name,
+          restaurantSlug: input.restaurantSlug,
+          code: issued.code,
+          rewardLabel: issued.reward_label,
+          expiresAt: issued.expires_at,
+        });
+        emailed = sent.sent;
+      }
+      reward = {
+        code: issued.code,
+        expiresAt: issued.expires_at,
+        rewardLabel: issued.reward_label,
+        emailed,
+      };
+    }
+  } catch {
+    reward = null;
+  }
+
+  return { ok: true, reward };
 }
 
 export interface AutomationToggleState {

@@ -27,6 +27,13 @@ const PASSTHROUGH_PREFIXES = [
   // Pickup ordering (20261022090000): each message says what to change
   // ("That pickup time just filled up. Please choose another.").
   "ORDER_PICKUP",
+  // Welcome reward (20261204090000): each message says what to change
+  // ("that code has expired — remove it from your order and try again").
+  "REWARD_NOT_FOUND",
+  "REWARD_DISABLED",
+  "REWARD_ALREADY_USED",
+  "REWARD_EXPIRED",
+  "REWARD_NO_ELIGIBLE_ITEM",
 ];
 
 export function parseOrderError(rawMessage: string): string {

@@ -9,6 +9,7 @@ function line(overrides: Partial<CartLine> = {}): CartLine {
   return {
     id: "cart-item-1",
     menuItemId: "item-1",
+    categoryId: null,
     menuItemName: "Paneer Tikka",
     menuItemImageUrl: null,
     quantity: 1,

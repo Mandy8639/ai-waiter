@@ -18,6 +18,8 @@ import { getCart } from "@/lib/cart/get-cart";
 import { getKitchenStatus } from "@/lib/kitchen/busy-queries";
 import { clearCart } from "@/lib/cart/actions";
 import { getPickupOptions } from "@/lib/pickup/queries";
+import { getDinerRewardState } from "@/lib/guests/reward-queries";
+import { RewardCodeForm } from "@/components/customer/reward-code-form";
 import { PRIVATE_PAGE_ROBOTS } from "@/lib/seo/metadata";
 import {
   getTableGroupLines,
@@ -78,13 +80,15 @@ export default async function CartPage({
     );
   }
 
-  const [cart, orderSettings, kitchen, pickup, group] = await Promise.all([
-    getCart(restaurant.id, session.id),
-    getPublicOrderSettings(restaurant.id),
-    getKitchenStatus(restaurant.id),
-    getPickupOptions(),
-    getTableGroupState(),
-  ]);
+  const [cart, orderSettings, kitchen, pickup, group, rewardState] =
+    await Promise.all([
+      getCart(restaurant.id, session.id),
+      getPublicOrderSettings(restaurant.id),
+      getKitchenStatus(restaurant.id),
+      getPickupOptions(),
+      getTableGroupState(),
+      getDinerRewardState(),
+    ]);
 
   // Ordering together (20261129090000): in a group, the page shows the
   // whole table's order; everyone else may be offered one to start or join.
@@ -98,8 +102,16 @@ export default async function CartPage({
   const subtotal = inGroup
     ? groupLines.reduce((sum, line) => sum + line.lineTotal, 0)
     : cart.subtotal;
-  const taxAmount = inGroup ? subtotal * cart.taxRate : cart.taxAmount;
-  const total = subtotal + taxAmount;
+  // Growth Suite A2: a welcome code's discount comes off before tax,
+  // exactly as submit_order() prices it. Shared table orders don't
+  // redeem codes (the code belongs to one guest), so group carts skip it.
+  const rewardDiscount = inGroup ? 0 : (cart.reward?.discount ?? 0);
+  const taxAmount = inGroup
+    ? subtotal * cart.taxRate
+    : rewardDiscount > 0
+      ? (subtotal - rewardDiscount) * cart.taxRate
+      : cart.taxAmount;
+  const total = subtotal - rewardDiscount + taxAmount;
 
   const canPlaceOrder =
     restaurant.isActive &&
@@ -280,6 +292,14 @@ export default async function CartPage({
             <dt className="text-muted-foreground">Subtotal</dt>
             <dd className="type-price">{price(subtotal)}</dd>
           </div>
+          {rewardDiscount > 0 && cart.reward && (
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">
+                Welcome reward ({cart.reward.code})
+              </dt>
+              <dd className="type-price">−{price(rewardDiscount)}</dd>
+            </div>
+          )}
           {cart.taxRate > 0 && (
             <div className="flex justify-between">
               <dt className="text-muted-foreground">
@@ -293,6 +313,14 @@ export default async function CartPage({
             <dd className="type-price text-lg">{price(total)}</dd>
           </div>
         </dl>
+
+        {!inGroup && (
+          <RewardCodeForm
+            reward={cart.reward}
+            points={rewardState?.points ?? 0}
+            currency={restaurant.currency}
+          />
+        )}
 
         <PlaceOrderForm
           restaurantSlug={restaurantSlug}

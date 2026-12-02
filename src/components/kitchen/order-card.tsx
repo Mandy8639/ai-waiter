@@ -102,6 +102,11 @@ function LineItem({
           notes={item.notes}
         />
       )}
+      {item.rewardCode && (
+        <span className="text-foreground mt-1 block text-xs font-medium">
+          Free — welcome code {item.rewardCode}
+        </span>
+      )}
     </li>
   );
 }

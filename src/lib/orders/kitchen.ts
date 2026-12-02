@@ -17,6 +17,8 @@ export interface KitchenOrderItem {
   spicePreference: string | null;
   /** The diner's free-text request for this line, or null. */
   notes: string | null;
+  /** The welcome-reward code redeemed on this line (Growth Suite A2), or null. */
+  rewardCode: string | null;
   ticketGroupId: string | null;
   /** The kitchen station this line was sent to when ordered, or null (shown on every station). */
   stationId: string | null;
@@ -135,8 +137,8 @@ export async function getActiveOrdersForRestaurant(
       supabase
         .from("order_items")
         .select(
-          // station_id: 20261001090000, newer than database.types.ts.
-          "id, order_id, item_name, quantity, ticket_group_id, spice_preference, notes, station_id" as "id, order_id, item_name, quantity, ticket_group_id, spice_preference, notes",
+          // station_id: 20261001090000; reward_code: 20261204090000 — both newer than database.types.ts.
+          "id, order_id, item_name, quantity, ticket_group_id, spice_preference, notes, station_id, reward_code" as "id, order_id, item_name, quantity, ticket_group_id, spice_preference, notes",
         )
         .in("order_id", orderIds)
         .order("created_at", { ascending: true }),
@@ -259,6 +261,9 @@ export async function getActiveOrdersForRestaurant(
       modifiers: modifiersByItemId.get(item.id) ?? [],
       spicePreference: item.spice_preference,
       notes: item.notes,
+      rewardCode:
+        (item as unknown as { reward_code?: string | null }).reward_code ??
+        null,
       ticketGroupId,
       stationId:
         (item as unknown as { station_id?: string | null }).station_id ?? null,

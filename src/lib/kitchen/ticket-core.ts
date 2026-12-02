@@ -28,6 +28,8 @@ export interface TicketOrder {
     modifiers: { optionName: string }[];
     spicePreference: string | null;
     notes: string | null;
+    /** The welcome-reward code redeemed on this line, when it was (Growth Suite A2). */
+    rewardCode?: string | null;
   }[];
 }
 
@@ -88,6 +90,7 @@ export function kitchenTicketHtml(
           ? `Spice: ${SPICE_LABELS[item.spicePreference]}`
           : null,
         item.notes ? `Note: ${e(item.notes)}` : null,
+        item.rewardCode ? `FREE — welcome code ${e(item.rewardCode)}` : null,
       ].filter(Boolean);
       return `<li><div class="dish"><span class="qty">${item.quantity}×</span> ${e(item.itemName)}</div>${
         extras.length > 0
