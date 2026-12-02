@@ -48,6 +48,8 @@ const SERVER_ONLY = [
   "set_recovery_alert_draft",
   "review_request_candidates",
   "review_requests_due",
+  // AI waiter watchdog (20261206090000): the daily summary's count.
+  "count_ai_waiter_incidents",
 ];
 
 /** Signed-in callers only; each checks its caller inside as well. */
@@ -147,6 +149,9 @@ const SIGNED_IN_ONLY = [
   "finish_recovery_apology",
   "dismiss_recovery_alert",
   "set_my_guest_alert_email",
+  // AI waiter watchdog (20261206090000): logs against the caller's own
+  // active session only, capped per session.
+  "record_ai_waiter_incident",
   "order_belongs_to_caller",
   "order_status_rank",
   "payment_refunded_total",

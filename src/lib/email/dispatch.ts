@@ -214,6 +214,13 @@ export async function runDailySummaries(
         continue;
       }
 
+      // The AI watchdog's count for the same local day; a failed read
+      // leaves the line out rather than holding up the summary.
+      const { data: incidentCount } = await untyped(admin).rpc(
+        "count_ai_waiter_incidents",
+        { target_restaurant_id: restaurantId, p_day: day },
+      );
+
       const report = await deliver(admin, config, {
         restaurantId,
         kind: "daily_summary",
@@ -228,6 +235,8 @@ export async function runDailySummaries(
           cancelledCount: summary.cancelled_count,
           tableRequestCount: summary.table_request_count,
           topItems: summary.top_items,
+          aiIncidentCount:
+            typeof incidentCount === "number" ? incidentCount : 0,
           reportsUrl: `${config.appUrl}/dashboard/reports`,
           settingsUrl: `${config.appUrl}/dashboard/settings`,
         }),

@@ -774,6 +774,32 @@ are the same Batch 4–5 code paths, unmodified. `tests/e2e/ai-waiter-flow.spec.
 never blocks normal ordering" test exercises the full menu → cart → order flow independent of
 whether the AI is configured, to keep this guarantee honest.
 
+## The watchdog — the owner hears when the waiter struggles
+
+`20261206090000_ai_waiter_watchdog.sql`, `src/lib/ai/watchdog-core.ts`. A waiter turn that fails
+used to be a server log line and one diner's fallback sentence; the owner never knew. Now every
+turn the diner didn't get a real answer from is logged in `ai_waiter_incidents`:
+
+- **What counts** (`incidentFor()`): a failed model call (`provider_error`), giving up after too
+  many lookups (`tool_limit`), a grounding guard withholding the answer (`guard_fallback`), an
+  empty reply (`no_answer`), and a reply that took 20 seconds or more (`slow_reply`). A rate limit
+  or a refusal is the waiter doing its job and is not logged.
+- **What's stored:** restaurant, table, session, kind, latency, model. Never message text.
+- **Who writes it:** `record_ai_waiter_incident()`, called by the orchestrator on the diner's own
+  request-scoped client. The caller's active session decides the restaurant and table, and each
+  session is capped at 30 an hour (quietly), so a diner can only ever log against the table they
+  sit at. The recorder never throws: a health report can't fail the turn it describes.
+- **Who reads it:** owners and managers (RLS). The dashboard overview shows a "needs attention"
+  line when anything happened in the last hour — worded as "the waiter couldn't reach its model,
+  keep an eye on the floor" after three failed model calls in an hour — and an "AI waiter · last
+  24 hours" section with counts by kind and the latest incidents. The daily summary email adds one
+  line with the day's count (`count_ai_waiter_incidents()`, service role only).
+- **What the diner sees:** when the model call fails, not "try again in a moment" but the
+  "ask your server" state: "Our AI waiter can't answer right now. A member of staff can help — tap
+  'Call a waiter' below, or keep browsing the menu and order as usual", with the panel's Call a
+  waiter button highlighted until a reply comes through again. Ordering never depended on the
+  waiter and still doesn't.
+
 ## Observability and audit
 
 `src/lib/ai/logging.ts` emits structured JSON log lines (`ai_turn`, `ai_tool_call`, `ai_error`)

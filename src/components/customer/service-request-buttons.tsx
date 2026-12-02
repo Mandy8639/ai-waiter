@@ -36,7 +36,12 @@ const ICONS: Record<RequestKind, typeof Hand> = {
   bill: ReceiptText,
 };
 
-export function ServiceRequestButtons() {
+export function ServiceRequestButtons({
+  highlightWaiter = false,
+}: {
+  /** The AI waiter can't answer right now (watchdog): "Call a waiter" is the way forward, so it looks like it. */
+  highlightWaiter?: boolean;
+} = {}) {
   const [asked, setAsked] = useState<Partial<Record<RequestKind, boolean>>>({});
   const [busy, setBusy] = useState<RequestKind | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +77,11 @@ export function ServiceRequestButtons() {
               type="button"
               disabled={done || busy !== null}
               onClick={() => void ask(kind)}
-              className="type-caption border-border text-foreground hover:bg-muted disabled:text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 transition-colors disabled:cursor-default disabled:hover:bg-transparent"
+              className={
+                highlightWaiter && kind === "waiter" && !done
+                  ? "type-caption bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-full border border-transparent px-3 py-1.5 font-medium transition-colors hover:opacity-90"
+                  : "type-caption border-border text-foreground hover:bg-muted disabled:text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 transition-colors disabled:cursor-default disabled:hover:bg-transparent"
+              }
             >
               <Icon className="size-3.5" aria-hidden="true" />
               {done
