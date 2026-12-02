@@ -493,10 +493,12 @@ describe("the boundary around the service-role sender", () => {
     expect(source).toMatch(/import "server-only"/);
   });
 
-  it("is imported only by the cron route and the two Stripe webhooks", () => {
+  it("is imported only by the cron route, the two Stripe webhooks and the review sweep", () => {
     // Each is authenticated before it gets here — the cron route by
-    // CRON_SECRET, the webhooks by Stripe's signature. A new importer is a
-    // new way to reach the admin client.
+    // CRON_SECRET, the webhooks by Stripe's signature, and the review
+    // sweep (Growth Suite A3) is itself imported only by its own
+    // secret-checked cron route (pinned in review-requests-core.test.ts).
+    // A new importer is a new way to reach the admin client.
     const importers = sourceFiles(path.resolve("src"))
       .filter((file) =>
         /from ["']@\/lib\/email\/dispatch["']/.test(readFileSync(file, "utf8")),
@@ -507,6 +509,7 @@ describe("the boundary around the service-role sender", () => {
       "src/app/api/cron/daily-summary/route.ts",
       "src/app/api/webhooks/stripe/platform/route.ts",
       "src/app/api/webhooks/stripe/route.ts",
+      "src/lib/automations/review-sweep.ts",
     ]);
   });
 

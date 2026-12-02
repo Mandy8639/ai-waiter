@@ -14,6 +14,7 @@ import {
   renderCardPaymentsDisabled,
   renderDailySummary,
   renderDinerPaymentFailed,
+  renderGuestRecoveryAlert,
   renderSubscriptionPastDue,
   type EmailMessage,
 } from "./templates";
@@ -54,7 +55,7 @@ function log(event: string, fields: Record<string, unknown>) {
 async function recipients(
   admin: Admin,
   restaurantId: string,
-  kind: "daily_summary" | "payment_alert",
+  kind: "daily_summary" | "payment_alert" | "guest_alert",
 ): Promise<Recipient[]> {
   const { data, error } = await untyped(admin).rpc(
     "get_owner_email_recipients",
@@ -251,7 +252,7 @@ export async function runDailySummaries(
 
 async function sendAlert(
   restaurantId: string,
-  kind: Exclude<EmailKind, "daily_summary">,
+  kind: Exclude<EmailKind, "daily_summary" | "guest_recovery_alert">,
   dedupeKey: string,
   build: (name: string, config: EmailConfig) => EmailMessage,
 ): Promise<void> {
@@ -365,5 +366,61 @@ export async function alertDinerPaymentFailed(
       kind: "diner_payment_failed",
       message: error instanceof Error ? error.message : String(error),
     });
+  }
+}
+
+// Unhappy-guest alerts (Growth Suite A3) ------------------------------------------
+
+/**
+ * A guest who left their details rated their visit 1–2 stars. Sent to
+ * the restaurant's owners who haven't turned unhappy-guest alerts off
+ * (Settings), once per alert — the alert id is the dedupe key. Called
+ * only from the review sweep (src/lib/automations/review-sweep.ts),
+ * which is itself reached only from the CRON_SECRET-checked route.
+ * Never throws.
+ */
+export async function alertGuestRecovery(options: {
+  restaurantId: string;
+  alertId: string;
+  restaurantName: string;
+  guestName: string;
+  rating: number;
+  comment: string | null;
+  orderNumber: number;
+  draft: string;
+}): Promise<EmailReport | null> {
+  const config = emailConfig();
+  if (!config) return null;
+  try {
+    const admin = createAdminClient();
+    const report = await deliver(admin, config, {
+      restaurantId: options.restaurantId,
+      kind: "guest_recovery_alert",
+      dedupeKey: options.alertId,
+      recipients: await recipients(admin, options.restaurantId, "guest_alert"),
+      message: renderGuestRecoveryAlert({
+        restaurantName: options.restaurantName,
+        guestName: options.guestName,
+        rating: options.rating,
+        comment: options.comment,
+        orderNumber: options.orderNumber,
+        draft: options.draft,
+        alertUrl: `${config.appUrl}/dashboard/automations#alert-${options.alertId}`,
+        settingsUrl: `${config.appUrl}/dashboard/settings`,
+      }),
+    });
+    log("email_alert", {
+      kind: "guest_recovery_alert",
+      restaurant_id: options.restaurantId,
+      ...report,
+    });
+    return report;
+  } catch (error) {
+    log("email_alert_error", {
+      kind: "guest_recovery_alert",
+      restaurant_id: options.restaurantId,
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return null;
   }
 }

@@ -441,3 +441,178 @@ export function renderWelcomeReward(data: WelcomeRewardData): EmailMessage {
     text,
   };
 }
+
+// Review requests & recovery (Growth Suite A3) ---------------------------------
+
+/** A diner-facing email's frame: the receipt's standalone markup, not the owner layout. */
+function guestLayout(options: {
+  heading: string;
+  bodyHtml: string;
+  footer: string;
+}): string {
+  return `<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#faf8f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f1a17;">
+    <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #ece6df;border-radius:12px;padding:24px;">
+      <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">${escapeHtml(options.heading)}</h1>
+      ${options.bodyHtml}
+      <p style="margin:24px 0 0;font-size:13px;color:#7a716a;">${escapeHtml(options.footer)}</p>
+    </div>
+  </body>
+</html>`;
+}
+
+function guestFooter(restaurantName: string): string {
+  return `You got this email because you left your email address at ${restaurantName} and ticked the box saying they could email you.`;
+}
+
+export interface ReviewRequestData {
+  restaurantName: string;
+  guestName: string;
+  reviewUrl: string;
+}
+
+/**
+ * The review ask (Growth Suite A3): one per guest per visit, about two
+ * hours after their food was served, only to a guest who ticked the
+ * email box. The same words for every guest, whatever they rated —
+ * Google forbids asking only the happy ones — and no incentive, ever.
+ */
+export function renderReviewRequest(data: ReviewRequestData): EmailMessage {
+  const first = data.guestName.trim().split(/\s+/)[0] || "there";
+  const lines = [
+    `Hi ${first},`,
+    `Thank you for coming to ${data.restaurantName} today.`,
+    "If you have a minute, we'd be grateful if you'd share how it went on Google. Every review helps a small restaurant, and we read them all.",
+  ];
+  return {
+    subject: `How was your visit to ${data.restaurantName}?`,
+    html: guestLayout({
+      heading: `Thanks for visiting ${data.restaurantName}`,
+      bodyHtml:
+        lines.map(paragraph).join("") +
+        button(data.reviewUrl, "Write a Google review"),
+      footer: guestFooter(data.restaurantName),
+    }),
+    text: [
+      ...lines,
+      "",
+      `Write a Google review: ${data.reviewUrl}`,
+      "",
+      guestFooter(data.restaurantName),
+    ].join("\n"),
+  };
+}
+
+export interface RecoveryApologyData {
+  restaurantName: string;
+  guestName: string;
+  /** The owner's own words, exactly as they sent them. */
+  message: string;
+  /** The same review ask every guest gets, when it rides along. */
+  reviewUrl: string | null;
+}
+
+/**
+ * The owner's apology to an unhappy guest (Growth Suite A3). Only ever
+ * sent by an owner or manager pressing Send on the alert; the words are
+ * theirs (an AI draft they edited, or their own). When the guest's
+ * review ask is still waiting it rides along at the end, worded exactly
+ * as everyone else's — asked, never gated, never bargained for.
+ */
+export function renderRecoveryApology(data: RecoveryApologyData): EmailMessage {
+  const first = data.guestName.trim().split(/\s+/)[0] || "there";
+  const paragraphs = data.message
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const ask =
+    "If you'd like to share your experience publicly, you can leave a Google review.";
+  const html =
+    paragraph(`Hi ${first},`) +
+    paragraphs
+      .map(
+        (p) =>
+          `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`,
+      )
+      .join("") +
+    paragraph(`— The team at ${data.restaurantName}`) +
+    (data.reviewUrl
+      ? `<p style="margin:20px 0 0;font-size:13px;line-height:1.5;color:#7a716a;">${escapeHtml(ask)} <a href="${escapeHtml(data.reviewUrl)}" style="color:#7a716a;">Google review</a></p>`
+      : "");
+  return {
+    subject: `A note from ${data.restaurantName}`,
+    html: guestLayout({
+      heading: `From ${data.restaurantName}`,
+      bodyHtml: html,
+      footer: guestFooter(data.restaurantName),
+    }),
+    text: [
+      `Hi ${first},`,
+      "",
+      paragraphs.join("\n\n"),
+      "",
+      `— The team at ${data.restaurantName}`,
+      ...(data.reviewUrl ? ["", `${ask} ${data.reviewUrl}`] : []),
+      "",
+      guestFooter(data.restaurantName),
+    ].join("\n"),
+  };
+}
+
+export interface GuestRecoveryAlertData {
+  restaurantName: string;
+  guestName: string;
+  rating: number;
+  comment: string | null;
+  orderNumber: number;
+  draft: string;
+  alertUrl: string;
+  settingsUrl: string;
+}
+
+/**
+ * The owner hears first (Growth Suite A3): a guest who left their
+ * details rated the visit 1–2 stars. The feedback, the drafted apology,
+ * and one button to the alert, where it can be edited and sent. Nothing
+ * reaches the guest from this email.
+ */
+export function renderGuestRecoveryAlert(
+  data: GuestRecoveryAlertData,
+): EmailMessage {
+  const stars = `${data.rating} of 5`;
+  const reason = `You're getting this because you own ${data.restaurantName} on Tableside and unhappy-guest alerts are on.`;
+  const commentHtml = data.comment
+    ? `<blockquote style="margin:0 0 12px;padding:8px 12px;border-left:3px solid #ece6df;font-size:15px;line-height:1.5;">${escapeHtml(data.comment)}</blockquote>`
+    : paragraph("They didn't leave a comment.");
+  return {
+    subject: `${data.guestName} rated their visit ${stars}`,
+    html: layout({
+      heading: `${data.guestName} rated their visit ${stars}`,
+      bodyHtml:
+        paragraph(
+          `Order #${data.orderNumber}. They left their email and agreed to hear from you, so you can reply before anything else reaches them. Their Google review email is held until you send an apology or release it (or for 48 hours).`,
+        ) +
+        commentHtml +
+        `<p style="margin:16px 0 6px;font-size:13px;font-weight:600;color:#7a716a;text-transform:uppercase;letter-spacing:.04em;">Drafted apology</p>` +
+        `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;white-space:pre-wrap;">${escapeHtml(data.draft)}</p>` +
+        paragraph("Nothing is sent to the guest until you press Send.") +
+        button(data.alertUrl, "Review and send"),
+      settingsUrl: data.settingsUrl,
+      reason,
+    }),
+    text: `${data.guestName} rated their visit ${stars}
+
+Order #${data.orderNumber}. Their Google review email is held until you send an apology or release it (or for 48 hours).
+
+${data.comment ? `"${data.comment}"` : "They didn't leave a comment."}
+
+Drafted apology:
+${data.draft}
+
+Nothing is sent to the guest until you press Send: ${data.alertUrl}
+
+${reason} Change email settings: ${data.settingsUrl}
+`,
+  };
+}

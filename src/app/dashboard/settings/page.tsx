@@ -99,13 +99,16 @@ export default async function SettingsPage() {
   // newer than database.types.ts). A missing value reads as the default, on.
   const { data: myMembership } = await supabase
     .from("restaurant_users")
-    .select("email_daily_summary, email_payment_alerts" as "role")
+    .select(
+      "email_daily_summary, email_payment_alerts, email_guest_alerts" as "role",
+    )
     .eq("restaurant_id", restaurant.id)
     .eq("user_id", user.id)
     .maybeSingle();
   const emailPrefs = myMembership as {
     email_daily_summary?: boolean;
     email_payment_alerts?: boolean;
+    email_guest_alerts?: boolean;
   } | null;
 
   const heroVideoState = await loadOwnerHeroVideoState(
@@ -347,6 +350,7 @@ export default async function SettingsPage() {
               defaultValues={{
                 dailySummary: emailPrefs?.email_daily_summary !== false,
                 paymentAlerts: emailPrefs?.email_payment_alerts !== false,
+                guestAlerts: emailPrefs?.email_guest_alerts !== false,
               }}
               email={user.email ?? null}
             />

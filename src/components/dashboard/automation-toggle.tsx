@@ -16,6 +16,7 @@ export function AutomationToggle({
   action,
   enabled,
   label,
+  disabled = false,
 }: {
   action: (
     prev: AutomationToggleState,
@@ -23,6 +24,8 @@ export function AutomationToggle({
   ) => Promise<AutomationToggleState>;
   enabled: boolean;
   label: string;
+  /** Can't be switched on yet (needs setup). Turning off is always allowed. */
+  disabled?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, start] = useTransition();
@@ -42,7 +45,7 @@ export function AutomationToggle({
       <Switch
         checked={enabled}
         onCheckedChange={toggle}
-        disabled={isPending}
+        disabled={isPending || (disabled && !enabled)}
         aria-label={`${label}: ${enabled ? "on" : "off"}`}
       />
       <span className="type-caption text-muted-foreground">

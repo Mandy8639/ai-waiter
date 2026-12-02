@@ -39,6 +39,15 @@ const SERVER_ONLY = [
   "admin_update_plan",
   "admin_set_free_month",
   "ai_cost_summary",
+  // Review requests (20261205090000): the sweep's calls, reached only from
+  // the secret-checked cron route through the service-role client. The
+  // grant is the protection — any signed-in caller could otherwise claim
+  // (and so silence) another restaurant's review asks.
+  "claim_review_requests",
+  "record_automation_send",
+  "set_recovery_alert_draft",
+  "review_request_candidates",
+  "review_requests_due",
 ];
 
 /** Signed-in callers only; each checks its caller inside as well. */
@@ -129,6 +138,15 @@ const SIGNED_IN_ONLY = [
   "link_restaurant_payment_account",
   "merge_orders_into_ticket",
   "note_reward_code_attempt",
+  // Review requests & recovery (20261205090000): each finds the alert (or
+  // takes the restaurant) and checks the caller is its owner/manager
+  // inside; set_my_guest_alert_email touches only the caller's own row.
+  "set_review_requests_enabled",
+  "save_recovery_alert_draft",
+  "claim_recovery_apology",
+  "finish_recovery_apology",
+  "dismiss_recovery_alert",
+  "set_my_guest_alert_email",
   "order_belongs_to_caller",
   "order_status_rank",
   "payment_refunded_total",

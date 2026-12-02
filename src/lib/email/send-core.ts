@@ -24,7 +24,8 @@ export type EmailKind =
   | "subscription_past_due"
   | "card_payments_disabled"
   | "diner_payment_failed"
-  | "weekly_ai_cost";
+  | "weekly_ai_cost"
+  | "guest_recovery_alert";
 
 export interface Recipient {
   userId: string;
