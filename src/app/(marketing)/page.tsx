@@ -18,6 +18,9 @@ import { publicPageMetadata } from "@/lib/seo/metadata";
 import { JsonLd } from "@/components/seo/json-ld";
 import { organizationJsonLd } from "@/lib/seo/structured-data";
 import { HeroStage } from "@/components/marketing/hero-stage";
+import { ReelStrip } from "@/components/marketing/reel-strip";
+import { Automations } from "@/components/marketing/automations";
+import { FoundingTable } from "@/components/marketing/founding-table";
 import { KitchenTicket } from "@/components/marketing/kitchen-ticket";
 import { Reveal } from "@/components/marketing/reveal";
 import { Section, SectionHeading } from "@/components/marketing/section";
@@ -27,7 +30,7 @@ import { ClosingCta } from "@/components/marketing/closing-cta";
 export const metadata = publicPageMetadata({
   title: "Tableside — an AI waiter for your restaurant",
   description:
-    "Guests scan the code on the table, ask what they'd ask a server, and order. The ticket reaches your kitchen. Free to use, no commission.",
+    "Guests scan the code on the table, ask what they'd ask a server, and order. The ticket reaches your kitchen. Free to start, no commission — the Founding Table: 90 days free, then $29/month locked.",
   path: "/",
 });
 
@@ -54,7 +57,7 @@ const STEPS = [
   },
   {
     title: "They ask, and the waiter answers",
-    body: "What's mild, what's filling, what has nuts, how long it takes. Answers come from your menu, never from a guess.",
+    body: "What's Jain, what's mild, what has nuts, kitna spicy hai, how long it takes. Answers come from your menu, never from a guess.",
   },
   {
     title: "The order reaches your kitchen",
@@ -120,6 +123,22 @@ const FAQ: FaqItem[] = [
     q: "What if the internet drops?",
     a: "Your staff take orders the way they always have, and the kitchen board keeps working on any device that still has a connection.",
   },
+  {
+    q: "What are the automations?",
+    a: "The work after the order: remembering guests, welcome rewards and loyalty points, review asks with same-night alerts on low feedback, reservation reminders, kitchen-delay updates to waiting tables, and a Monday digest for you. All built into Tableside, all included for Founding Table restaurants.",
+  },
+  {
+    q: "What languages does the waiter answer in?",
+    a: 'English, Hindi and Hinglish today — including questions like "Is this Jain?" and "Kitna spicy hai?" Answers always come from your menu.',
+  },
+  {
+    q: "Do guests pay at the table?",
+    a: "Only if you switch it on. Most restaurants start with guests paying the way they do today — the server brings the bill.",
+  },
+  {
+    q: "What does the Founding Table include?",
+    a: "90 days free, then $29/month locked for 12 months, personal onboarding, your menu built from a photo, table codes, and every automation above. 5 restaurants, applications close January 31, 2027.",
+  },
 ];
 
 export default function Home() {
@@ -140,12 +159,12 @@ export default function Home() {
             </h1>
             <p className="text-muted-foreground max-w-lg text-lg text-pretty">
               Guests scan the code on the table, ask what they&apos;d ask a
-              server, and order. The ticket reaches your kitchen. Nothing about
-              your counter has to change.
+              server — in English, Hindi or Hinglish — and order. The ticket
+              reaches your kitchen. Nothing about your counter has to change.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/signup" className={buttonVariants({ size: "lg" })}>
-                Get started free
+              <Link href="#apply" className={buttonVariants({ size: "lg" })}>
+                Claim a Founding Table seat
               </Link>
               <Link
                 href="/demo"
@@ -156,12 +175,16 @@ export default function Home() {
               </Link>
             </div>
             <p className="text-muted-foreground text-sm">
-              Free to use. No commission on your orders.
+              Free to start · No commission on your orders · No app for guests,
+              no POS switch for you
             </p>
           </div>
           <HeroStage />
         </div>
       </section>
+
+      {/* The reels: the product, shown working on Instagram. */}
+      <ReelStrip />
 
       {/* How it works: a real sequence, so the steps are numbered. */}
       <Section labelledBy="how-heading">
@@ -279,6 +302,9 @@ export default function Home() {
         </ul>
       </Section>
 
+      {/* Automations: everything after the order */}
+      <Automations />
+
       {/* For the kitchen and staff */}
       <Section
         className="bg-secondary/60 border-y"
@@ -347,36 +373,8 @@ export default function Home() {
         </div>
       </Section>
 
-      {/* Pricing in one breath */}
-      <Section labelledBy="pricing-heading" innerClassName="sm:py-24">
-        <div className="bg-card grid gap-8 rounded-3xl border p-8 sm:p-12 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-          <div className="flex flex-col gap-4">
-            <p className="mk-eyebrow text-primary">Pricing</p>
-            <h2
-              id="pricing-heading"
-              className="mk-display text-4xl sm:text-5xl"
-            >
-              Free to use. No commission on your orders.
-            </h2>
-            <p className="text-muted-foreground text-pretty">
-              No monthly fee and no cut of your sales. If you take card
-              payments, Stripe or Square charge their usual processing fee, just
-              as they do today.
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 lg:items-end">
-            <Link href="/signup" className={buttonVariants({ size: "lg" })}>
-              Get started free
-            </Link>
-            <Link
-              href="/pricing"
-              className="text-primary text-sm underline-offset-4 hover:underline"
-            >
-              How pricing works
-            </Link>
-          </div>
-        </div>
-      </Section>
+      {/* Pricing: the Founding Table, with the application form */}
+      <FoundingTable />
 
       <Section labelledBy="faq-heading" innerClassName="pt-0 sm:pt-0">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr]">
