@@ -18,7 +18,6 @@ import { publicPageMetadata } from "@/lib/seo/metadata";
 import { JsonLd } from "@/components/seo/json-ld";
 import { organizationJsonLd } from "@/lib/seo/structured-data";
 import { HeroStage } from "@/components/marketing/hero-stage";
-import { ReelStrip } from "@/components/marketing/reel-strip";
 import { Automations } from "@/components/marketing/automations";
 import { FoundingTable } from "@/components/marketing/founding-table";
 import { KitchenTicket } from "@/components/marketing/kitchen-ticket";
@@ -182,9 +181,6 @@ export default function Home() {
           <HeroStage />
         </div>
       </section>
-
-      {/* The reels: the product, shown working on Instagram. */}
-      <ReelStrip />
 
       {/* How it works: a real sequence, so the steps are numbered. */}
       <Section labelledBy="how-heading">
