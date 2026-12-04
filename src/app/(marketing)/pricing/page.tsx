@@ -6,19 +6,20 @@ import { PageHero } from "@/components/marketing/page-hero";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { Faq, type FaqItem } from "@/components/marketing/faq";
 import { ClosingCta } from "@/components/marketing/closing-cta";
+import { FoundingTable } from "@/components/marketing/founding-table";
 
 export const metadata = publicPageMetadata({
   title: "Pricing — Tableside",
   description:
-    "Tableside is free to use: no monthly fee and no commission on your orders. Card processing is charged by Stripe or Square at their usual rates.",
+    "Tableside is free to start, with no commission on your orders. The Founding Table — the first five restaurants — is 90 days free, then $29/month locked for 12 months. Card processing is charged by Stripe or Square at their usual rates.",
   path: "/pricing",
 });
 
 /**
- * Tableside is free for everyone (decided 2026-10-28) and the page says so
- * plainly. The paid-plan code still exists but isn't offered, so no tiers
- * or prices appear here. The promise about notice is the same one the old
- * landing page made; keep the two in step if it ever changes.
+ * Free to start for everyone (decided 2026-10-28), and since the Option A
+ * decision of 2026-12-03 the Founding Table is offered on top of it: five
+ * restaurants, 90 days free, then $29/month locked for 12 months. Keep
+ * this page and the home page's Founding Table section in step.
  */
 
 const INCLUDED = [
@@ -26,6 +27,8 @@ const INCLUDED = [
   "The AI waiter, with allergy care",
   "Live kitchen board and ticket printing",
   "Private guest feedback",
+  "Guest Book, welcome rewards and loyalty points",
+  "Review asks, reservation reminders and the Monday digest",
   "Staff app for iPhone and Android",
   "Card payments and split bills, when you're ready",
   "Menu import and translations",
@@ -42,7 +45,11 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Will it stay free?",
-    a: "If we ever introduce paid plans, we'll tell you well before anything changes, and nothing is charged unless you choose a plan.",
+    a: "Tableside stays free to start. The Founding Table is the one paid offer: five restaurants, 90 days free, then $29/month locked for 12 months — and only for restaurants that apply and are accepted. If pricing ever changes beyond that, we'll tell you well before anything changes, and nothing is charged unless you choose a plan.",
+  },
+  {
+    q: "What does the Founding Table include?",
+    a: "90 days free, then $29/month locked for 12 months, personal onboarding, your menu built from a photo, table codes, and every automation. 5 restaurants, applications close January 31, 2027.",
   },
   {
     q: "Do I have to buy hardware?",
@@ -60,7 +67,7 @@ export default function PricingPage() {
             Free to use. <em className="text-primary">No commission.</em>
           </>
         }
-        lead="No monthly fee, no setup fee and no cut of your sales. Every feature is included."
+        lead="Free to start, no setup fee and no cut of your sales. The Founding Table — our first five restaurants — locks $29/month after 90 free days."
       />
 
       <Section labelledBy="plan-heading">
@@ -76,7 +83,7 @@ export default function PricingPage() {
               </p>
             </div>
             <p className="text-muted-foreground mt-3">
-              Everything, for every restaurant.
+              Free to start, for every restaurant.
             </p>
             <ul className="mt-8 grid gap-3 sm:grid-cols-2">
               {INCLUDED.map((item) => (
@@ -131,6 +138,8 @@ export default function PricingPage() {
           </div>
         </div>
       </Section>
+
+      <FoundingTable />
 
       <Section labelledBy="pricing-faq-heading" innerClassName="pt-0 sm:pt-0">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr]">

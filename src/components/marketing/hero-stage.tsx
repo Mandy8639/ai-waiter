@@ -20,7 +20,7 @@ export function HeroStage() {
   return (
     <PlayWhenVisible
       className="relative mx-auto w-full max-w-[34rem] pt-6 pb-44 sm:pb-36 lg:pb-24"
-      aria-label="Example: a guest with a nut allergy asks the Chef for something sweet, and the order prints in the kitchen"
+      aria-label="Example: a guest asks if the paneer is Jain and how spicy it is, a dish with nuts is held for confirmation, and the order prints in the kitchen"
       role="img"
     >
       {/* The pass: a warm field the scene stands on. */}
@@ -88,38 +88,37 @@ export function HeroStage() {
               className="mk-rise bg-primary text-primary-foreground ml-auto max-w-[80%] rounded-2xl rounded-br-md px-3.5 py-2"
               style={delay(200)}
             >
-              Something sweet? I&apos;m allergic to nuts.
+              Is the paneer Jain? And kitna spicy hai?
             </p>
-            <div
+            <p
               className="mk-rise bg-ai-soft text-ai-foreground max-w-[88%] rounded-2xl rounded-bl-md px-3.5 py-2.5"
               style={delay(800)}
             >
-              The Mango Sorbet has no nuts on its allergen list, and it&apos;s
-              vegan. Two scoops with fresh mint.
-              <div className="bg-card text-card-foreground mt-2.5 flex items-center gap-2.5 rounded-xl border p-1.5 pr-3">
-                {/* eslint-disable-next-line @next/next/no-img-element -- a small local image, sized here */}
-                <img
-                  src="/marketing/dishes/mango-sorbet.webp"
-                  alt=""
-                  width={36}
-                  height={36}
-                  className="size-9 rounded-lg object-cover"
-                />
-                <span className="flex-1 font-medium">Mango Sorbet</span>
-                <span className="type-price">$7</span>
-              </div>
-            </div>
+              The Paneer Tikka can be made Jain — no onion or garlic — and
+              it&apos;s medium spicy, about a 2 out of 5. Want it Jain?
+            </p>
             <p
               className="mk-rise bg-primary text-primary-foreground ml-auto max-w-[80%] rounded-2xl rounded-br-md px-3.5 py-2"
               style={delay(1500)}
             >
-              Two of those, please.
+              Yes, Jain please. And the cashew curry.
             </p>
-            <p
-              className="mk-rise bg-ai-soft text-ai-foreground max-w-[88%] rounded-2xl rounded-bl-md px-3.5 py-2"
+            <div
+              className="mk-rise bg-card text-card-foreground max-w-[88%] rounded-2xl rounded-bl-md border px-3.5 py-2.5"
               style={delay(2100)}
             >
-              Done: 2 Mango Sorbet. It&apos;s on its way to the kitchen.
+              <span className="mk-eyebrow text-primary mb-1 block text-[0.6rem]">
+                Held for your confirmation
+              </span>
+              The Cashew Curry contains tree nuts, as listed on the menu, so I
+              haven&apos;t added it. The Paneer Tikka is going ahead — say the
+              word if you&apos;d like the curry anyway.
+            </div>
+            <p
+              className="mk-rise bg-ai-soft text-ai-foreground max-w-[88%] rounded-2xl rounded-bl-md px-3.5 py-2"
+              style={delay(2700)}
+            >
+              Done: Paneer Tikka, Jain. On the fire · ~8 min.
             </p>
           </div>
         </div>
@@ -127,11 +126,11 @@ export function HeroStage() {
 
       <KitchenTicket
         className="mk-print absolute right-0 bottom-0 z-20 rotate-[4deg] sm:-right-4"
-        style={delay(2700)}
+        style={delay(3300)}
         table="TABLE 7"
         orderNumber={142}
         time="7:42 PM"
-        lines={[{ qty: 2, name: "Mango sorbet" }]}
+        lines={[{ qty: 1, name: "Paneer tikka", note: "Jain" }]}
         footer="— sent by the Chef —"
       />
     </PlayWhenVisible>

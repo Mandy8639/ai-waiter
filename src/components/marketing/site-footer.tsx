@@ -44,6 +44,21 @@ export function SiteFooter() {
       <div className="text-muted-foreground border-t">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-5 text-xs sm:px-6">
           <p>
+            <a
+              href="https://www.instagram.com/tableside.menu"
+              target="_blank"
+              rel="noreferrer"
+              className="underline-offset-4 hover:underline"
+            >
+              @tableside.menu on Instagram
+            </a>{" "}
+            ·{" "}
+            <Link href="/demo" className="underline-offset-4 hover:underline">
+              Live demo
+            </Link>{" "}
+            · Free to start — the Founding Table closes January 31, 2027.
+          </p>
+          <p>
             © {new Date().getFullYear()} {LEGAL_ENTITY}
           </p>
           <p className="opacity-80">{STORE_TRADEMARKS}</p>

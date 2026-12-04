@@ -205,7 +205,7 @@ export default function FeaturesPage() {
             Everything Tableside does, <em className="text-primary">today.</em>
           </>
         }
-        lead="No roadmap promises on this page. Every feature below is live and free to use."
+        lead="No roadmap promises on this page. Every feature below is live and free to start."
       >
         <nav aria-label="On this page" className="flex flex-wrap gap-2 pt-2">
           {GROUPS.map((g) => (
