@@ -34,7 +34,15 @@ import { SplitOrderDialog } from "./split-order-dialog";
 import { MergeOrderDialog } from "./merge-order-dialog";
 import { useNotificationSound } from "./use-notification-sound";
 import { useWakeLock } from "./use-wake-lock";
-import { UNDO_WINDOW_MS, offersUndo, undoMessage } from "./undo-core";
+import {
+  UNDO_WINDOW_MS,
+  heldTapStorageKey,
+  offersUndo,
+  parseHeldTap,
+  serializeHeldTap,
+  undoMessage,
+  type HeldTap,
+} from "./undo-core";
 import { withOverrides } from "./optimistic-core";
 import { printTicket, usePrinterSettings } from "./ticket-printer";
 import { PrinterSettingsButton } from "./printer-settings";
@@ -222,6 +230,63 @@ export function KitchenBoard({
   } | null>(null);
   /** Taps shown on the board but not yet saved; see optimistic-core.ts. */
   const overridesRef = useRef(new Map<string, OrderStatus>());
+
+  // The waiting tap is also written to this tablet's storage, so a page
+  // that dies mid-window — closed, reloaded, crashed — doesn't take the
+  // tap with it: whatever survived is sent by the next board load (see
+  // the restore effect below). Storage can be blocked or full, in which
+  // case the tap lives in memory exactly as it always has, so every
+  // access here is a best-effort try.
+  function persistHeldTap(tap: HeldTap) {
+    try {
+      window.localStorage.setItem(
+        heldTapStorageKey(restaurantId),
+        serializeHeldTap(tap),
+      );
+    } catch {
+      // Not remembered; the in-memory window still applies.
+    }
+  }
+
+  function readHeldTap(): HeldTap | null {
+    try {
+      return parseHeldTap(
+        window.localStorage.getItem(heldTapStorageKey(restaurantId)),
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The server has answered for this tap (sent or refused), so its
+   * stored copy has done its job. Only an exact match is cleared — a
+   * newer tap may already be waiting in the slot.
+   */
+  function clearHeldTap(tap: HeldTap) {
+    const stored = readHeldTap();
+    if (
+      !stored ||
+      stored.orderId !== tap.orderId ||
+      stored.target !== tap.target
+    ) {
+      return;
+    }
+    try {
+      window.localStorage.removeItem(heldTapStorageKey(restaurantId));
+    } catch {
+      // Blocked storage: nothing more can be done from here.
+    }
+  }
+
+  /** Undo takes the tap back entirely, stored copy included. */
+  function forgetHeldTap() {
+    try {
+      window.localStorage.removeItem(heldTapStorageKey(restaurantId));
+    } catch {
+      // Private mode or blocked storage: nothing was stored anyway.
+    }
+  }
 
   /** Moves a card on this screen now, ahead of the server. */
   function showStatus(orderId: string, status: OrderStatus) {
@@ -459,10 +524,25 @@ export function KitchenBoard({
     const timer = setTimeout(() => {
       undoRef.current = null;
       setUndo(null);
-      sendTransition(orderId, target);
+      sendHeldTap(orderId, target);
     }, UNDO_WINDOW_MS);
     undoRef.current = { orderId, target, from, timer };
     setUndo({ orderId, target });
+    // Written down as well as held: if this page dies inside the
+    // window, the next board load finds the tap and sends it.
+    persistHeldTap({ orderId, target });
+  }
+
+  /**
+   * Sends a tap that waited out (or was flushed from) its undo window.
+   * Once the server has answered — sent or refused — the stored copy is
+   * cleared; if the tap couldn't get through it joins the offline queue
+   * instead, and the queue's drain clears the copy when it settles.
+   */
+  function sendHeldTap(orderId: string, target: OrderStatus) {
+    sendTransition(orderId, target, () =>
+      clearHeldTap({ orderId, target }),
+    );
   }
 
   function cancelUndo() {
@@ -471,6 +551,9 @@ export function KitchenBoard({
     clearTimeout(waiting.timer);
     undoRef.current = null;
     setUndo(null);
+    // Nothing was sent, and the stored copy goes too: an undone tap
+    // must not come back on the next board load.
+    forgetHeldTap();
     // Nothing was sent: put the card back where it was.
     overridesRef.current.delete(waiting.orderId);
     setOrders((prev) =>
@@ -487,7 +570,7 @@ export function KitchenBoard({
     clearTimeout(waiting.timer);
     undoRef.current = null;
     setUndo(null);
-    sendTransition(waiting.orderId, waiting.target);
+    sendHeldTap(waiting.orderId, waiting.target);
   }
 
   // A tablet put to sleep, or the page left, mid-window: the cook meant
@@ -542,6 +625,13 @@ export function KitchenBoard({
         tapQueueRef.current = result.error
           ? dropLaterTapsFor(tapQueueRef.current, tap.orderId)
           : tapQueueRef.current.slice(1);
+        // Settled either way — sent, or refused because the card had
+        // already reached (or passed) this step elsewhere. A stored
+        // held tap for it has nothing left to survive for.
+        clearHeldTap({
+          orderId: tap.orderId,
+          target: tap.target as OrderStatus,
+        });
         if (
           result.error ||
           !tapQueueRef.current.some((t) => t.orderId === tap.orderId)
@@ -560,6 +650,26 @@ export function KitchenBoard({
     drainRef.current = drainTapQueue;
   });
 
+  // A tap that was waiting out its undo window when the last board
+  // page died is still in this tablet's storage: send it now, through
+  // the same queue a tap made offline takes. The undo chance dies
+  // with the page — the cook did tap it, and the alternative (the
+  // pre-2026-12-13 behaviour) was the tap vanishing outright. If it
+  // had in fact been sent before the page went, the server refuses
+  // the repeat and the drain drops it; the resync shows the truth.
+  // Runs once, on mount; declared after the drainRef effect above so
+  // the drain it kicks off is the real one.
+  const restoredHeldTapRef = useRef(false);
+  useEffect(() => {
+    if (restoredHeldTapRef.current) return;
+    restoredHeldTapRef.current = true;
+    const held = readHeldTap();
+    if (!held) return;
+    queueTap(held.orderId, held.target);
+    void drainRef.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     window.addEventListener("offline", markOffline);
     return () => window.removeEventListener("offline", markOffline);
@@ -572,8 +682,13 @@ export function KitchenBoard({
     return () => clearInterval(timer);
   }, [offlineSince]);
 
-  function sendTransition(orderId: string, target: OrderStatus) {
+  function sendTransition(
+    orderId: string,
+    target: OrderStatus,
+    onServerAnswer?: () => void,
+  ) {
     // Taps already waiting go first, so this one waits behind them.
+    // (No server answer yet in that case; the drain reports it instead.)
     if (tapQueueRef.current.length > 0) {
       queueTap(orderId, target);
       return;
@@ -589,6 +704,8 @@ export function KitchenBoard({
         markOffline();
         return;
       }
+      // The server has spoken, one way or the other.
+      onServerAnswer?.();
       // Saved or refused, this tap no longer needs holding on screen —
       // unless a newer tap on the same card has replaced it.
       if (overridesRef.current.get(orderId) === target) {

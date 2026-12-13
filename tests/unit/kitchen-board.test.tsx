@@ -15,6 +15,11 @@ import {
   KDS_NORMAL_POLL_INTERVAL_MS,
   KDS_DEGRADED_POLL_INTERVAL_MS,
 } from "@/components/kitchen/kds-reconciliation";
+import {
+  heldTapStorageKey,
+  parseHeldTap,
+  serializeHeldTap,
+} from "@/components/kitchen/undo-core";
 
 const { mockFetchActiveOrders, realtimeState, removeChannelSpy } = vi.hoisted(
   () => ({
@@ -721,5 +726,94 @@ describe("KitchenBoard — offline (phase 1)", () => {
     expect(transition).toHaveBeenCalledTimes(2);
     expect(transition).toHaveBeenLastCalledWith("order-1", "confirmed");
     expect(screen.queryByText(/waiting to send/)).toBeNull();
+  });
+});
+
+describe("KitchenBoard — served and held taps (2026-12-13 fix)", () => {
+  // The board under test is restaurant "r1" throughout this file.
+  const KEY = heldTapStorageKey("r1");
+
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  async function renderBoard(order: KitchenOrder) {
+    const { transitionOrderStatus } = await import("@/lib/orders/transition");
+    const transition = vi.mocked(transitionOrderStatus);
+    transition.mockReset();
+    transition.mockResolvedValue({});
+    mockFetchActiveOrders.mockResolvedValue([order]);
+    render(
+      <KitchenBoard
+        restaurantId="r1"
+        restaurantName="Test"
+        timeZone="UTC"
+        role="owner"
+        initialOrders={[order]}
+      />,
+    );
+    subscribed();
+    await flush();
+    return transition;
+  }
+
+  it("sends Mark served at once: no undo window, nothing stored", async () => {
+    const transition = await renderBoard(makeOrder({ status: "ready" }));
+    await act(async () => {
+      screen.getByRole("button", { name: "Mark served" }).click();
+    });
+    // Well inside what used to be the 5-second window.
+    await flush(300);
+    expect(transition).toHaveBeenCalledTimes(1);
+    expect(transition).toHaveBeenCalledWith("order-1", "served");
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("writes a held tap to storage, and Undo takes it back unsent", async () => {
+    const transition = await renderBoard(makeOrder());
+    await act(async () => {
+      screen.getByRole("button", { name: "Confirm" }).click();
+    });
+    // Held for the undo window: not sent yet, but written down so a
+    // page that dies now cannot take the tap with it.
+    expect(transition).not.toHaveBeenCalled();
+    expect(parseHeldTap(window.localStorage.getItem(KEY))).toEqual({
+      orderId: "order-1",
+      target: "confirmed",
+    });
+
+    await act(async () => {
+      screen.getByRole("button", { name: "Undo" }).click();
+    });
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+    // Past the window, the undone tap still never leaves the tablet.
+    await flush(6_000);
+    expect(transition).not.toHaveBeenCalled();
+  });
+
+  it("clears the stored tap once the held tap is sent", async () => {
+    const transition = await renderBoard(makeOrder());
+    await act(async () => {
+      screen.getByRole("button", { name: "Confirm" }).click();
+    });
+    expect(window.localStorage.getItem(KEY)).not.toBeNull();
+    await flush(5_500);
+    expect(transition).toHaveBeenCalledWith("order-1", "confirmed");
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("sends a tap left in storage by a page that died mid-window", async () => {
+    window.localStorage.setItem(
+      KEY,
+      serializeHeldTap({ orderId: "order-1", target: "confirmed" }),
+    );
+    const transition = await renderBoard(makeOrder());
+    expect(transition).toHaveBeenCalledWith("order-1", "confirmed");
+    expect(window.localStorage.getItem(KEY)).toBeNull();
   });
 });

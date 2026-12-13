@@ -8,7 +8,10 @@ import {
   type SoldOutRows,
 } from "@/lib/menu/sold-out-core";
 import {
+  heldTapStorageKey,
   offersUndo,
+  parseHeldTap,
+  serializeHeldTap,
   undoMessage,
   UNDO_WINDOW_MS,
 } from "@/components/kitchen/undo-core";
@@ -172,8 +175,13 @@ describe("formatBackAt", () => {
 describe("kitchen undo", () => {
   it("holds forward moves, not a cancel (which has its own confirmation)", () => {
     expect(offersUndo("confirmed")).toBe(true);
+    expect(offersUndo("preparing")).toBe(true);
     expect(offersUndo("ready")).toBe(true);
     expect(offersUndo("cancelled")).toBe(false);
+  });
+
+  it("never holds Served: it is the last tap, and a held one can die with the page", () => {
+    expect(offersUndo("served")).toBe(false);
   });
 
   it("says which order moved where", () => {
@@ -184,5 +192,29 @@ describe("kitchen undo", () => {
   it("waits a few seconds, not long enough to hold up the floor", () => {
     expect(UNDO_WINDOW_MS).toBeGreaterThanOrEqual(3_000);
     expect(UNDO_WINDOW_MS).toBeLessThanOrEqual(10_000);
+  });
+});
+
+describe("kitchen held tap (survives the page)", () => {
+  it("keys the stored tap per restaurant, like the station choice", () => {
+    expect(heldTapStorageKey("r1")).toBe("tableside.kitchen.held-tap.r1");
+    expect(heldTapStorageKey("r2")).not.toBe(heldTapStorageKey("r1"));
+  });
+
+  it("round-trips a held tap through storage", () => {
+    const tap = { orderId: "order-1", target: "ready" as const };
+    expect(parseHeldTap(serializeHeldTap(tap))).toEqual(tap);
+  });
+
+  it("reads anything else as no held tap", () => {
+    expect(parseHeldTap(null)).toBeNull();
+    expect(parseHeldTap("")).toBeNull();
+    expect(parseHeldTap("not json")).toBeNull();
+    expect(parseHeldTap("{}")).toBeNull();
+    expect(parseHeldTap('{"orderId":"order-1"}')).toBeNull();
+    expect(parseHeldTap('{"target":"ready"}')).toBeNull();
+    expect(parseHeldTap('{"orderId":"","target":"ready"}')).toBeNull();
+    expect(parseHeldTap('{"orderId":"order-1","target":"bogus"}')).toBeNull();
+    expect(parseHeldTap('["order-1","ready"]')).toBeNull();
   });
 });
