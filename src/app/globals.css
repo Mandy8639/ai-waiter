@@ -413,6 +413,25 @@
   }
 }
 
+/* The shared-element dish morph (redesign signature motion b): a dish
+   photo travels from its menu card into the dish page. React's
+   <ViewTransition name="dish-photo-<id>" share="dish-morph"> pairs the
+   two; this sets the pair's timing to the motion system (320 ms on the
+   spec ease). Browsers without the View Transitions API simply
+   navigate. Reduced motion: no morph, no crossfade — instant. */
+::view-transition-group(.dish-morph) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 /* Editorial display face (Bodoni Moda via --font-display, loaded by the
    layouts that use it). Marketing has mk-display; product surfaces that
    show a restaurant's name use this. */

@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DinerImage } from "@/lib/menu-images/resolve";
@@ -39,6 +40,7 @@ export function DishPhoto({
   priority = false,
   caption = null,
   figureClassName,
+  viewTransitionName,
 }: {
   image: DinerImage | null;
   /** The dish name. Never "image of…" — a screen reader already says that. */
@@ -51,10 +53,18 @@ export function DishPhoto({
   caption?: "full" | "short" | null;
   /** Layout for the photo-plus-caption block, when a caption is shown. */
   figureClassName?: string;
+  /**
+   * The shared-element morph (redesign signature motion b): when the
+   * menu card and the dish page pass the same name, the photo travels
+   * between them on navigation instead of swapping. Only those two
+   * surfaces pass it — a name must be unique on the page, so other
+   * surfaces showing the same dish (recommendation cards) never do.
+   */
+  viewTransitionName?: string;
 }) {
   if (!image) return null;
 
-  const photo = (
+  const photoEl = (
     <div className={cn("relative overflow-hidden", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Supabase public bucket and restaurant-supplied legacy hosts; variants are pre-sized and WebP already */}
       <img
@@ -69,6 +79,14 @@ export function DishPhoto({
       />
       {image.aiGenerated && <AiGeneratedLabel />}
     </div>
+  );
+
+  const photo = viewTransitionName ? (
+    <ViewTransition name={viewTransitionName} share="dish-morph" default="none">
+      {photoEl}
+    </ViewTransition>
+  ) : (
+    photoEl
   );
 
   if (!image.aiGenerated || !caption) return photo;

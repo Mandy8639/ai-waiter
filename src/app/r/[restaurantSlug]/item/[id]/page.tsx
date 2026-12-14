@@ -281,6 +281,7 @@ export default async function MenuItemDetailPage({
         priority
         caption="full"
         className="aspect-[4/3] w-full rounded-2xl"
+        viewTransitionName={`dish-photo-${item.id}`}
       />
 
       <div className="flex flex-col gap-3">
