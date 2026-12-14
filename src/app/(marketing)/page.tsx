@@ -29,7 +29,7 @@ import { ClosingCta } from "@/components/marketing/closing-cta";
 export const metadata = publicPageMetadata({
   title: "Tableside — an AI waiter for your restaurant",
   description:
-    "Guests scan the code on the table, ask what they'd ask a server, and order. The ticket reaches your kitchen. Free to start, no commission — the Founding Table: 90 days free, then $29/month locked.",
+    "Guests scan the code on the table, ask what they'd ask a server, and order. The ticket reaches your kitchen. Your first month is free — the Founding Table: 90 days free, then $19/month locked.",
   path: "/",
 });
 
@@ -136,7 +136,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "What does the Founding Table include?",
-    a: "90 days free, then $29/month locked for 12 months, personal onboarding, your menu built from a photo, table codes, and every automation above. 5 restaurants, applications close January 31, 2027.",
+    a: "90 days free, then $19/month locked for 12 months (the Starter plan, 1% of card payments), personal onboarding, your menu built from a photo, table codes, and every automation above. 5 restaurants, applications close January 31, 2027.",
   },
 ];
 
