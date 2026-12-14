@@ -143,6 +143,10 @@ There are no other shadows.
   check and "Added to your order" for ~1.2 s (150 ms colour transition), the dock's count badge
   pulses once (220 ms), and the cart total rolls to its new value on the odometer. All three run
   concurrently off the cart mutation, never the click alone; reduced motion makes them instant.
+- The dish photo morph: tapping a menu card sends its photo travelling into the dish page
+  (React `<ViewTransition>`, 320 ms on `--ease-out`, `dish-photo-<id>` names passed only by the
+  menu card and the dish page — a name must be unique on the page). No photo, no morph; browsers
+  without the API navigate plainly; reduced motion is instant.
 - `prefers-reduced-motion: reduce` collapses all animations and transitions to near-instant
   (global rule in `globals.css`), and every decorative animation also uses `motion-safe:`.
 
