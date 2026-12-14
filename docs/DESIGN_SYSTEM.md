@@ -147,6 +147,10 @@ There are no other shadows.
   (React `<ViewTransition>`, 320 ms on `--ease-out`, `dish-photo-<id>` names passed only by the
   menu card and the dish page — a name must be unique on the page). No photo, no morph; browsers
   without the API navigate plainly; reduced motion is instant.
+- Dialogs and sheets: centred dialogs (including alert dialogs) open at 220 ms on `--ease-out`
+  and close at 150 ms; sheets and the dashboard drawer open at 320 ms on `--ease-drawer`
+  (cubic-bezier(0.32, 0.72, 0, 1)) and close at 220 ms; backdrops fade 220 ms in, 150 ms out.
+  Exits run at roughly two-thirds of the entrance, per the motion rules above.
 - `prefers-reduced-motion: reduce` collapses all animations and transitions to near-instant
   (global rule in `globals.css`), and every decorative animation also uses `motion-safe:`.
 

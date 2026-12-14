@@ -40,8 +40,8 @@ export function MobileNav({
         <Menu className="size-4" aria-hidden="true" />
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 fixed inset-0 z-50 bg-black/25 duration-150" />
-        <DialogPrimitive.Popup className="bg-sidebar text-sidebar-foreground shadow-float data-open:animate-in data-open:slide-in-from-left-4 data-open:fade-in-0 data-closed:animate-out data-closed:slide-out-to-left-4 data-closed:fade-out-0 fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto border-r px-3 py-4 duration-200 outline-none">
+        <DialogPrimitive.Backdrop className="data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 fixed inset-0 z-50 bg-black/25 data-closed:duration-150 data-open:duration-220" />
+        <DialogPrimitive.Popup className="bg-sidebar text-sidebar-foreground shadow-float data-open:animate-in data-open:slide-in-from-left-4 data-open:fade-in-0 data-closed:animate-out data-closed:slide-out-to-left-4 data-closed:fade-out-0 ease-drawer fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto border-r px-3 py-4 outline-none data-closed:duration-220 data-open:duration-320">
           <div className="flex items-center justify-between px-3">
             <DialogPrimitive.Title className="type-dish truncate">
               {restaurantName}
