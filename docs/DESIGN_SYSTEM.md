@@ -1,9 +1,14 @@
 # Design system
 
-AI Waiter should feel like **a premium restaurant experience with a waiter in it**: warm, food-first
+AI Waiter should feel like **a premium restaurant experience with a waiter in it**: calm, food-first
 and quiet. It shouldn't look like a generic AI SaaS app. This document records the tokens and rules the
 frontend uses. The source of truth is `src/app/globals.css`; the shared components live in
 `src/components/ui/` and `src/components/customer/`.
+
+**v2 — Riviera Blue & Rose Sand (Dec 13, 2026).** The colour and type system is the Riviera package
+adopted by the founder on Dec 13, 2026 (tokens: `riviera-design-system/tokens.json` in the audit
+archive; the end-state spec amendment governs). DM Sans is the UI face, Bodoni Moda is editorial
+only, IBM Plex Mono carries numbers and the kitchen-ticket motif.
 
 ## Principles
 
@@ -19,33 +24,42 @@ frontend uses. The source of truth is `src/app/globals.css`; the shared componen
 
 ## Colour
 
-All colours are semantic tokens in OKLCH, defined on `:root` (light) and `.dark`. Components never
-use raw palette colours like `green-700`.
+All colours are semantic tokens, defined on `:root` (light) and `.dark` in `globals.css`.
+Components never use raw palette colours like `green-700`. Values are the Riviera hex tokens.
 
-| Token                              | Role                                                            | Light                                             |
-| ---------------------------------- | --------------------------------------------------------------- | ------------------------------------------------- |
-| `background` / `foreground`        | Page and body text: warm cream and espresso                     | `0.985 0.006 75` / `0.2 0.02 40`                  |
-| `card`                             | Raised surfaces                                                 | `1 0.002 75`                                      |
-| `muted` / `muted-foreground`       | Quiet fills and secondary text (AA on background)               | `0.955 0.012 70` / `0.47 0.02 50`                 |
-| `primary` / `primary-foreground`   | Terracotta: the brand and the main action                       | `0.42 0.13 40` / `0.985 0.01 75`                  |
-| `secondary`, `accent`              | Soft warm fills for chips and hovers                            | `0.95 0.015 70`, `0.93 0.035 70`                  |
-| `success` (+ `-foreground`)        | Vegetarian/vegan, "paid", "ready"                               | herb green `0.5 0.11 150`                         |
-| `warning` (+ `-foreground`)        | Needs attention: pending bookings, unconfirmed data             | amber `0.74 0.14 72`                              |
-| `info` (+ `-foreground`)           | Neutral information                                             | slate blue `0.52 0.07 245`                        |
-| `destructive`                      | Errors and irreversible actions only (not allergens)            | `0.577 0.215 27`                                  |
-| `spice`                            | Spice indicator                                                 | chilli `0.56 0.17 33`                             |
-| `ai` / `ai-soft` / `ai-foreground` | The waiter's identity: saffron accent, its bubble fill and text | `0.64 0.13 68` / `0.965 0.028 80` / `0.3 0.05 50` |
+| Token                              | Role                                                             | Light                             |
+| ---------------------------------- | ---------------------------------------------------------------- | --------------------------------- |
+| `background` / `foreground`        | Page and body text: Linen and Deep Ink                           | `#F7F5F0` / `#233039`             |
+| `card`                             | Raised surfaces (Porcelain)                                      | `#FEFDFB`                         |
+| `muted` / `muted-foreground`       | Quiet fills and secondary text                                   | `#EFEEE8` / `#5F6C75`             |
+| `primary` / `primary-foreground`   | Riviera Blue: the brand and the main action (hover `#1D384A`)    | `#27465B` / `#FEFDFB`             |
+| `secondary`                        | Coastal Mist: selections, chips, chart support                   | `#B8CDD7` (text `#27465B`)        |
+| `accent`                           | Rose Sand: a HIGHLIGHT only, always with dark text, never white  | `#E8C4B8` (text `#27465B`)        |
+| `success` (+ `-foreground`)        | Vegetarian/vegan, "paid", "ready"                                | `#38634D`                         |
+| `warning` (+ `-foreground`)        | Needs attention: pending bookings, unconfirmed data              | `#805520`                         |
+| `info` (+ `-foreground`)           | Neutral information                                              | `#365B73`                         |
+| `destructive`                      | Errors and irreversible actions only (not allergens)             | `#A1303D`                         |
+| `spice`                            | Spice indicator                                                  | `#805520`                         |
+| `ai` / `ai-soft` / `ai-foreground` | The waiter's identity: info blue, its bubble fill and text       | `#365B73` / `#E4EEF3` / `#27465B` |
+| `border` / `input`                 | Decorative borders / control borders (controls use the stronger) | `#DEDCD5` / `#78868E`             |
+| `sidebar`                          | Riviera Blue with Porcelain text; Rose Sand is the active accent | `#27465B` / `#FEFDFB`             |
+
+Riviera rules (binding): Rose Sand never carries white text. Statuses use explicit text plus
+colour, never colour alone. `success`/`destructive` are semantic only, never decoration.
+No gradients anywhere.
 
 Allergens use **`warning` tones, not `destructive`**. "Contains milk" is information a diner needs to
 see, not an error. The word "Contains" carries the meaning (WCAG 1.4.1).
 
-Dark-mode tokens are defined but not applied anywhere. Turning dark mode on is a product decision
-(see the final review), not something this pass does silently.
+Dark-mode tokens are defined (derived from the Riviera hues) but not applied anywhere. Turning
+dark mode on is a product decision, not something this pass does silently.
 
 ## Typography
 
-Geist Sans throughout, Geist Mono for codes. Roles are Tailwind utilities defined with `@utility`
-in `globals.css`, so every screen uses the same scale.
+DM Sans throughout for UI; Bodoni Moda (500/600) for editorial headlines only (marketing and
+restaurant names — never UI or data); IBM Plex Mono for prices, times, quantities, order numbers
+and ticket text. Roles are Tailwind utilities defined with `@utility` in `globals.css`, so every
+screen uses the same scale.
 
 | Utility         | Use                                           | Size / line-height           | Weight | Tracking        |
 | --------------- | --------------------------------------------- | ---------------------------- | ------ | --------------- |
@@ -79,12 +93,12 @@ Rules:
 
 ## Radius
 
-`--radius: 0.625rem` (10 px) is the base.
+`--radius: 1rem` (16 px) is the base (Riviera ladder: 6 / 10 / 16 / pill).
 
 | Surface            | Radius               |
 | ------------------ | -------------------- |
 | Inputs and buttons | `rounded-lg` (10 px) |
-| Cards and sheets   | `rounded-xl` (14 px) |
+| Cards and sheets   | `rounded-xl` (16 px) |
 | Chips and pills    | `rounded-full`       |
 | Dish thumbnails    | `rounded-lg`         |
 

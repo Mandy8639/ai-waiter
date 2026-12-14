@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Instrument_Serif } from "next/font/google";
+import { Bodoni_Moda } from "next/font/google";
 import { Download, Mail, MessageCircle, Phone, PlayCircle } from "lucide-react";
 import { publicPageMetadata, PRIVATE_PAGE_ROBOTS } from "@/lib/seo/metadata";
 import {
@@ -10,10 +10,10 @@ import {
 import { CardFlip } from "./card-flip";
 import { JaaliCard } from "./jaali-card";
 
-const instrumentSerif = Instrument_Serif({
+const bodoniModa = Bodoni_Moda({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: "400",
+  weight: ["500", "600"],
   style: ["normal", "italic"],
 });
 
@@ -63,7 +63,7 @@ export default function CardPage() {
 
   return (
     <main
-      className={`${instrumentSerif.variable} bg-background flex min-h-dvh flex-col items-center px-4 py-10`}
+      className={`${bodoniModa.variable} bg-background flex min-h-dvh flex-col items-center px-4 py-10`}
     >
       <div className="w-full max-w-sm">
         <h1 className="sr-only">
