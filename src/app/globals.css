@@ -40,6 +40,7 @@
   --shadow-card: 0 2px 8px rgb(35 48 57 / 0.05);
   --shadow-float: 0 12px 36px rgb(35 48 57 / 0.12);
   --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --animate-print-in: print-in 0.7s cubic-bezier(0.23, 1, 0.32, 1) both;
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
@@ -310,8 +311,8 @@
 @utility mk-display {
   font-family: var(--font-display), Georgia, serif;
   font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.02;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
   text-wrap: balance;
 }
 @utility mk-eyebrow {
@@ -348,23 +349,23 @@
 @media (prefers-reduced-motion: no-preference) {
   .mk-rise {
     opacity: 0;
-    transform: translateY(14px);
-    animation: mk-rise 650ms var(--ease-out-soft) forwards;
+    transform: translateY(24px);
+    animation: mk-rise 320ms var(--ease-out) forwards;
     animation-delay: var(--mk-delay, 0ms);
   }
   .mk-print {
     transform-origin: top center;
-    animation: mk-print 900ms var(--ease-out-soft) both;
+    animation: mk-print 700ms var(--ease-out) both;
     animation-delay: var(--mk-delay, 0ms);
   }
   /* Armed by Reveal only when it starts off-screen, so slow JavaScript
      never hides content someone is already looking at. */
   [data-reveal="armed"] {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(24px);
     transition:
-      opacity 600ms var(--ease-out-soft),
-      transform 600ms var(--ease-out-soft);
+      opacity 320ms var(--ease-out),
+      transform 320ms var(--ease-out);
   }
   [data-reveal="armed"][data-shown="true"] {
     opacity: 1;

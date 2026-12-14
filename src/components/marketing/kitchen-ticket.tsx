@@ -31,7 +31,7 @@ export function KitchenTicket({
     // The shadow sits on a wrapper: the torn-edge mask would clip it.
     <div
       className={cn(
-        "w-64 drop-shadow-[0_14px_22px_oklch(0.2_0.02_40/0.22)]",
+        "w-64 drop-shadow-[0_14px_22px_rgb(35_48_57/0.22)]",
         className,
       )}
       style={style}

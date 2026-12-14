@@ -152,7 +152,7 @@ export default function Home() {
             <p className="mk-eyebrow text-primary">
               An AI waiter for restaurants.
             </p>
-            <h1 className="mk-display text-[clamp(2.4rem,12.5vw,3.25rem)] sm:text-7xl lg:text-[5.25rem] lg:leading-[0.95]">
+            <h1 className="mk-display text-[clamp(2.4rem,12.5vw,3.25rem)] sm:text-6xl lg:text-[4rem] lg:leading-[1.05]">
               <span className="sr-only">Tableside: </span>
               Your menu, with <em className="text-primary">a waiter</em> in it.
             </h1>
