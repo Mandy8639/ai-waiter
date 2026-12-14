@@ -47,6 +47,7 @@
     "client-only": "^0.0.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.33.0",
+    "motion": "^15.0.2",
     "next": "16.4.6",
     "pdfjs-dist": "6.4.299",
     "qrcode": "^1.5.4",
