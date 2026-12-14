@@ -8,8 +8,8 @@ import {
   CardHeader,
 } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { ConciergeBell } from "lucide-react";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
+import { TablesideLogo } from "@/components/brand/tableside-logo";
 import { KitchenTabs } from "@/components/dashboard/kitchen-tabs";
 import { MobileNav } from "@/components/dashboard/mobile-nav";
 import { isPlatformAdmin } from "@/lib/admin/access";
@@ -238,12 +238,7 @@ export default async function DashboardLayout({
     <div className="flex flex-1">
       <aside className="bg-sidebar sticky top-0 hidden h-dvh w-62 shrink-0 flex-col gap-6 overflow-y-auto border-r px-3 py-5 lg:flex">
         <Link href="/dashboard" className="flex items-center gap-2.5 px-3">
-          <span
-            aria-hidden="true"
-            className="bg-sidebar-primary text-sidebar-primary-foreground flex size-8 items-center justify-center rounded-lg"
-          >
-            <ConciergeBell className="size-4" />
-          </span>
+          <TablesideLogo variant="icon" alt="" className="size-9 rounded-lg" />
           <span className="flex min-w-0 flex-col">
             <span className="type-label text-sidebar-foreground truncate text-[0.875rem] font-semibold">
               {restaurant.name}
