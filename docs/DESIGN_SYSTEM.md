@@ -138,8 +138,11 @@ There are no other shadows.
 | base              | 220 ms                           | Cards, reply arrival         |
 | slow              | 320 ms                           | Sheets, marketing reveals    |
 
-- Chat replies fade and rise 4 px as they arrive. The add-to-cart confirmation pops once. Sheets
-  slide from the bottom on phones.
+- Chat replies fade and rise 4 px as they arrive. Sheets slide from the bottom on phones.
+- The add-to-cart confirmation: on a successful add the submit button turns Rose Sand with a
+  check and "Added to your order" for ~1.2 s (150 ms colour transition), the dock's count badge
+  pulses once (220 ms), and the cart total rolls to its new value on the odometer. All three run
+  concurrently off the cart mutation, never the click alone; reduced motion makes them instant.
 - `prefers-reduced-motion: reduce` collapses all animations and transitions to near-instant
   (global rule in `globals.css`), and every decorative animation also uses `motion-safe:`.
 
