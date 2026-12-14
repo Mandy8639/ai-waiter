@@ -3,12 +3,14 @@ import { Section } from "./section";
 import { FoundingTableForm } from "./founding-table-form";
 
 /**
- * Pricing, Founding Table edition (Option A, approved Dec 3, 2026): the
- * site and Instagram now tell one story. Tableside stays free to start
- * with no commission; the Founding Table is the first five restaurants on
- * 90 days free, then $29/month locked for 12 months, applications closing
- * January 31, 2027. Card processing is only ever charged by Stripe or
- * Square, and only if the owner switches card payments on.
+ * Pricing, Founding Table edition (reconciled with billing 2026-12-13):
+ * the site tells the same story as the billing system, the dashboard and
+ * the Terms. Tableside's first month is free for every restaurant; the
+ * Founding Table is the first five restaurants on 90 days free, then the
+ * Starter price — $19/month plus 1% of card payments — locked for 12
+ * months, applications closing January 31, 2027. During the free days
+ * the platform fee is zero as well; card processing is only ever charged
+ * by Stripe or Square, and only if the owner switches card payments on.
  */
 const INCLUDED = [
   "Personal onboarding, done with you",
@@ -28,17 +30,18 @@ export function FoundingTable() {
           <h2 id="founding-heading" className="mk-display text-4xl sm:text-5xl">
             Free to start.{" "}
             <em className="text-primary">
-              Founding restaurants pay $29 — locked.
+              Founding restaurants pay $19 — locked.
             </em>
           </h2>
           <p className="text-muted-foreground text-pretty">
-            Tableside is free to start, with no commission on your orders. The
+            Tableside&apos;s first month is free for every restaurant. The
             Founding Table is our first five restaurants:{" "}
             <strong className="text-foreground font-semibold">
-              90 days completely free, then $29/month, locked for 12 months
+              90 days completely free, then $19/month, locked for 12 months
             </strong>{" "}
-            — with onboarding done with you, your menu built from a photo, and a
-            direct line to the team building it.
+            — the Starter plan at today&apos;s price, with onboarding done with
+            you, your menu built from a photo, and a direct line to the team
+            building it.
           </p>
           <ul className="flex flex-col gap-2.5">
             {INCLUDED.map((item) => (
@@ -56,8 +59,9 @@ export function FoundingTable() {
           </p>
           <p className="text-muted-foreground text-sm text-pretty">
             If card payments are switched on, Stripe or Square charge their
-            usual processing fee — exactly as they do today. Nothing else is
-            charged.
+            usual processing fee — exactly as they do today. Tableside takes
+            nothing during your 90 free days; after that, 1% of card payments,
+            never on tips. Nothing else is charged.
           </p>
         </div>
         <div id="apply" className="flex scroll-mt-24 flex-col gap-5">

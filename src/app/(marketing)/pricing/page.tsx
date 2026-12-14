@@ -7,19 +7,27 @@ import { Section, SectionHeading } from "@/components/marketing/section";
 import { Faq, type FaqItem } from "@/components/marketing/faq";
 import { ClosingCta } from "@/components/marketing/closing-cta";
 import { FoundingTable } from "@/components/marketing/founding-table";
+import { getPublicPricing } from "@/lib/billing/public-pricing";
+import { formatFeeBps, formatMonthlyPrice } from "@/lib/billing/format";
 
 export const metadata = publicPageMetadata({
   title: "Pricing — Tableside",
   description:
-    "Tableside is free to start, with no commission on your orders. The Founding Table — the first five restaurants — is 90 days free, then $29/month locked for 12 months. Card processing is charged by Stripe or Square at their usual rates.",
+    "Your first month is free. Then Starter is $19/month plus 1% of card payments — never on tips. The Founding Table, our first five restaurants, gets 90 days free, then $19/month locked for 12 months. Card processing is charged by Stripe or Square at their usual rates.",
   path: "/pricing",
 });
 
 /**
- * Free to start for everyone (decided 2026-10-28), and since the Option A
- * decision of 2026-12-03 the Founding Table is offered on top of it: five
- * restaurants, 90 days free, then $29/month locked for 12 months. Keep
- * this page and the home page's Founding Table section in step.
+ * One pricing story (reconciled 2026-12-13): this page tells the same
+ * story as the billing system, the owner dashboard and the Terms — the
+ * plans as set on /admin, read through getPublicPricing so the page
+ * cannot drift from what restaurants are actually charged. Free first
+ * month for everyone; the Founding Table is offered on top of it: five
+ * restaurants, 90 days free, then the Starter price ($19/month plus 1%
+ * of card payments) locked for 12 months. During any free period the
+ * platform fee is zero too (platform_fee_minor_units returns 0 while a
+ * trial is running). Keep this page and the home page's Founding Table
+ * section in step.
  */
 
 const INCLUDED = [
@@ -36,20 +44,20 @@ const INCLUDED = [
 
 const FAQ: FaqItem[] = [
   {
-    q: "Is there really no fee on my orders?",
-    a: "None from Tableside. Every order and every tip is yours. If guests pay by card, your payment processor charges its usual fee, the same as it would at your counter.",
+    q: "What does Tableside take from my orders?",
+    a: "After your free month, your plan's monthly price plus its percentage of card payments — 1% on Starter — worked out on the food and drink total, never on tips. Tips are entirely yours, and orders paid in cash carry no Tableside fee at all.",
   },
   {
     q: "Who charges the card processing fee?",
-    a: "Stripe or Square, whichever you connect, at the rates in your own account with them. Tableside doesn't add anything on top.",
+    a: "Two separate things, both only when a guest pays by card: Stripe or Square charge their processing fee at the rates in your own account with them, and Tableside takes its plan percentage (1% on Starter) on the payment.",
   },
   {
-    q: "Will it stay free?",
-    a: "Tableside stays free to start. The Founding Table is the one paid offer: five restaurants, 90 days free, then $29/month locked for 12 months — and only for restaurants that apply and are accepted. If pricing ever changes beyond that, we'll tell you well before anything changes, and nothing is charged unless you choose a plan.",
+    q: "What happens when my free month ends?",
+    a: "Your plan begins — Starter is $19/month plus 1% of card payments. Founding Table restaurants get 90 days free instead, then the same $19/month locked for 12 months. If pricing ever changes, we'll tell you well before anything changes.",
   },
   {
     q: "What does the Founding Table include?",
-    a: "90 days free, then $29/month locked for 12 months, personal onboarding, your menu built from a photo, table codes, and every automation. 5 restaurants, applications close January 31, 2027.",
+    a: "90 days free, then $19/month locked for 12 months (the Starter plan, 1% of card payments), personal onboarding, your menu built from a photo, table codes, and every automation. 5 restaurants, applications close January 31, 2027.",
   },
   {
     q: "Do I have to buy hardware?",
@@ -57,17 +65,19 @@ const FAQ: FaqItem[] = [
   },
 ];
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const { plans, freeMonthDays } = await getPublicPricing();
   return (
     <>
       <PageHero
         eyebrow="Pricing"
         title={
           <>
-            Free to use. <em className="text-primary">No commission.</em>
+            Free for a month.{" "}
+            <em className="text-primary">Then one honest price.</em>
           </>
         }
-        lead="Free to start, no setup fee and no cut of your sales. The Founding Table — our first five restaurants — locks $29/month after 90 free days."
+        lead="No setup fee, and tips are never touched. Your first month is free; after that, plans start at $19/month plus 1% of card payments. The Founding Table — our first five restaurants — locks $19/month after 90 free days."
       />
 
       <Section labelledBy="plan-heading">
@@ -75,15 +85,37 @@ export default function PricingPage() {
           <div className="bg-card rounded-3xl border p-8 shadow-[var(--shadow-card)] sm:p-10">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
               <h2 id="plan-heading" className="mk-display text-4xl">
-                Tableside
+                Plans
               </h2>
-              <p className="flex items-baseline gap-2">
-                <span className="mk-display text-6xl">$0</span>
-                <span className="text-muted-foreground text-sm">per month</span>
+              <p className="text-muted-foreground text-sm">
+                Every plan starts with {freeMonthDays} free days.
               </p>
             </div>
-            <p className="text-muted-foreground mt-3">
-              Free to start, for every restaurant.
+            <div className="mt-8 flex flex-col gap-4">
+              {plans.map((plan) => (
+                <div
+                  key={plan.slug}
+                  className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-4 last:border-b-0 last:pb-0"
+                >
+                  <p className="font-medium">{plan.name}</p>
+                  <p className="flex flex-wrap items-baseline gap-2">
+                    <span className="mk-display text-3xl">
+                      {formatMonthlyPrice(
+                        plan.monthlyPriceCents,
+                        plan.currency,
+                      )}
+                    </span>
+                    <span className="text-muted-foreground text-sm">
+                      per month, plus {formatFeeBps(plan.feeBps)} of card
+                      payments
+                    </span>
+                  </p>
+                </div>
+              ))}
+            </div>
+            <p className="text-muted-foreground mt-6 text-sm">
+              The card percentage is worked out on the food and drink total —
+              never on tips.
             </p>
             <ul className="mt-8 grid gap-3 sm:grid-cols-2">
               {INCLUDED.map((item) => (
