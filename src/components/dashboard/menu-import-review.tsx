@@ -233,7 +233,7 @@ export function MenuImportReview({
                         </p>
                       )}
                       {menuMatch && (
-                        <p className="text-warning-foreground pl-6 text-xs">
+                        <p className="text-warning pl-6 text-xs">
                           {menuMatch.samePrice
                             ? `Already on your menu in this section, at the same price (${menuMatch.existingPrice.toFixed(2)}). Untick to avoid a second copy.`
                             : `Already on your menu in this section at ${menuMatch.existingPrice.toFixed(2)} — this would add a second one${row.price !== null ? ` at ${row.price.toFixed(2)}` : ""}. Untick to keep your current price.`}
