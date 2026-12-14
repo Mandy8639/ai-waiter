@@ -1,5 +1,10 @@
+import Anthropic from "@anthropic-ai/sdk";
 import type { z } from "zod";
-import { runConversationLoop } from "@/lib/ai/loop";
+import {
+  runConversationLoop,
+  type LoopContentBlock,
+  type LoopModelResponse,
+} from "@/lib/ai/loop";
 import { buildSystemPrompt } from "@/lib/ai/system-prompt";
 import { buildHistoryMessages, buildRecentToolContext } from "@/lib/ai/history";
 import { complimentReply, isOnlyCompliment } from "@/lib/ai/compliment-core";
@@ -34,7 +39,19 @@ import {
   type OpenRouterMessage,
 } from "@/lib/ai/providers/openrouter-mapping";
 import { callOpenRouterModel } from "@/lib/ai/providers/openrouter-model-call";
-import { AiProviderError } from "@/lib/ai/provider-error";
+import {
+  appendAssistantMessage as appendAnthropicAssistantMessage,
+  appendToolResultMessage as appendAnthropicToolResultMessage,
+  appendUserMessage as appendAnthropicUserMessage,
+  parseAnthropicResponse,
+  toAnthropicMessages,
+  toAnthropicTools,
+  type AnthropicMessages,
+} from "@/lib/ai/providers/anthropic-mapping";
+import {
+  AiProviderError,
+  categorizeAnthropicError,
+} from "@/lib/ai/provider-error";
 import { aiConfig } from "@/lib/ai/config";
 import { allTools, getToolDefinitions } from "@/lib/ai/tools/index";
 import {
@@ -47,18 +64,22 @@ import {
 } from "./checks";
 import { MENU_PRICES, RESTAURANT } from "./menu";
 import type { Scenario } from "./scenarios";
+import type { EvalTarget } from "./target";
 import { World } from "./world";
 
 /**
  * Plays a scenario through the waiter the way production does
- * (src/lib/ai/orchestrator.ts + providers/openrouter.ts): the same system
+ * (src/lib/ai/orchestrator.ts + the provider modules): the same system
  * prompt, history, tool definitions, tool-call loop, text-acceptance
  * guards, compliment shortcut and fallbacks, against a real model on
- * OpenRouter. Only the tools' storage is swapped for the in-memory World.
+ * the provider the run targets — Anthropic (what production serves) or
+ * OpenRouter. Only the tools' storage is swapped for the in-memory
+ * World.
  *
- * Kept in step with orchestrator.ts by hand: if the turn logic there
- * changes (a new guard, a new shortcut), change it here too, or the
- * evaluation measures a waiter that no longer exists.
+ * Kept in step with orchestrator.ts and providers/*.ts by hand: if the
+ * turn logic there changes (a new guard, a new shortcut, a new request
+ * parameter), change it here too, or the evaluation measures a waiter
+ * that no longer exists.
  */
 
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
@@ -66,6 +87,7 @@ const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 export interface ScenarioResult {
   id: string;
   category: string;
+  provider: EvalTarget["provider"];
   model: string;
   passed: boolean;
   /** The run couldn't be judged: the model call itself failed. Not counted as a pass or a fail. */
@@ -75,30 +97,31 @@ export interface ScenarioResult {
   ms: number;
 }
 
+/** One model run: the provider wire format for a single scenario. */
+export interface EvalRunTarget {
+  provider: EvalTarget["provider"];
+  model: string;
+  apiKey: string;
+}
+
 const toolSchemas = new Map<string, z.ZodType>(
   allTools.map((t) => [t.name, t.schema as z.ZodType]),
 );
-const tools = toOpenRouterTools(getToolDefinitions());
+const toolDefinitions = getToolDefinitions();
+const openRouterTools = toOpenRouterTools(toolDefinitions);
+const anthropicTools = toAnthropicTools(toolDefinitions);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function callModelWithRetry(
-  model: string,
-  apiKey: string,
-  messages: OpenRouterMessage[],
-) {
+/**
+ * The one retry policy for both providers: transient provider failures
+ * (rate limit, timeout, network) retry with backoff; anything else is
+ * the run's infrastructure error, never a judgement on the model.
+ */
+async function withRetry<T>(call: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await callOpenRouterModel({
-        endpoint: OPENROUTER_ENDPOINT,
-        apiKey,
-        model,
-        maxOutputTokens: aiConfig.maxOutputTokens,
-        // Free models are slow; a timeout here is a flaky run, not a judgement.
-        requestTimeoutMs: Math.max(aiConfig.requestTimeoutMs, 60_000),
-        messages,
-        tools,
-      });
+      return await call();
     } catch (error) {
       const retryable =
         error instanceof AiProviderError &&
@@ -111,11 +134,99 @@ async function callModelWithRetry(
   }
 }
 
-async function runTurn(
+/**
+ * Everything about a turn that differs between providers: the wire
+ * shape of the message list and how one model call is made in it.
+ * runConversationLoop is generic over exactly this seam.
+ */
+interface ProviderWire<M> {
+  initialMessages: M;
+  callModel: (messages: M) => Promise<LoopModelResponse>;
+  appendAssistantMessage: (messages: M, content: LoopContentBlock[]) => M;
+  appendToolResultMessage: (
+    messages: M,
+    results: Array<{ toolUseId: string; content: string; isError: boolean }>,
+  ) => M;
+  appendUserMessage: (messages: M, text: string) => M;
+}
+
+function openRouterWire(
+  target: EvalRunTarget,
+  system: string,
+  history: Array<{ role: "user" | "assistant"; content: string }>,
+  userMessage: string,
+): ProviderWire<OpenRouterMessage[]> {
+  return {
+    initialMessages: toOpenRouterMessages(system, history, userMessage),
+    callModel: (messages) =>
+      withRetry(() =>
+        callOpenRouterModel({
+          endpoint: OPENROUTER_ENDPOINT,
+          apiKey: target.apiKey,
+          model: target.model,
+          maxOutputTokens: aiConfig.maxOutputTokens,
+          // Free models are slow; a timeout here is a flaky run, not a judgement.
+          requestTimeoutMs: Math.max(aiConfig.requestTimeoutMs, 60_000),
+          messages,
+          tools: openRouterTools,
+        }),
+      ),
+    appendAssistantMessage,
+    appendToolResultMessage,
+    appendUserMessage,
+  };
+}
+
+function anthropicWire(
+  target: EvalRunTarget,
+  client: Anthropic,
+  system: string,
+  history: Array<{ role: "user" | "assistant"; content: string }>,
+  userMessage: string,
+): ProviderWire<AnthropicMessages> {
+  return {
+    // The Anthropic mapping carries no system message: the system
+    // prompt travels as the create call's `system` parameter instead,
+    // exactly as providers/anthropic.ts sends it.
+    initialMessages: toAnthropicMessages(history, userMessage),
+    callModel: (messages) =>
+      withRetry(async () => {
+        try {
+          const response = await client.beta.messages.create({
+            model: target.model,
+            max_tokens: aiConfig.maxOutputTokens,
+            system,
+            tools: anthropicTools,
+            messages,
+            thinking: { type: "adaptive" },
+            output_config: { effort: aiConfig.effort },
+            betas: ["server-side-fallback-2026-07-01"],
+            fallbacks: "default",
+          });
+          return parseAnthropicResponse(response);
+        } catch (error) {
+          throw new AiProviderError(
+            `Anthropic request failed: ${error instanceof Error ? error.message : "unknown error"}`,
+            categorizeAnthropicError(error),
+          );
+        }
+      }),
+    appendAssistantMessage: appendAnthropicAssistantMessage,
+    appendToolResultMessage: appendAnthropicToolResultMessage,
+    appendUserMessage: appendAnthropicUserMessage,
+  };
+}
+
+type PlainHistory = Array<{ role: "user" | "assistant"; content: string }>;
+
+async function runTurn<M>(
   world: World,
   userMessage: string,
-  model: string,
-  apiKey: string,
+  makeWire: (
+    system: string,
+    history: PlainHistory,
+    userMessage: string,
+  ) => ProviderWire<M>,
 ): Promise<TurnRecord> {
   // History is read before the new message is stored, as in production.
   const history = [...world.messages];
@@ -134,23 +245,20 @@ async function runTurn(
     allowUpselling: true,
     recentToolContext: buildRecentToolContext(history),
   });
+  const wire = makeWire(system, buildHistoryMessages(history), userMessage);
 
   try {
-    const loop = await runConversationLoop<OpenRouterMessage[]>({
-      initialMessages: toOpenRouterMessages(
-        system,
-        buildHistoryMessages(history),
-        userMessage,
-      ),
+    const loop = await runConversationLoop<M>({
+      initialMessages: wire.initialMessages,
       maxToolCalls: aiConfig.maxToolCallsPerTurn,
-      callModel: (messages) => callModelWithRetry(model, apiKey, messages),
+      callModel: wire.callModel,
       callTool: (name, args) => world.executeTool(name, args),
-      appendAssistantMessage,
-      appendToolResultMessage,
+      appendAssistantMessage: wire.appendAssistantMessage,
+      appendToolResultMessage: wire.appendToolResultMessage,
       textAcceptanceGuards: buildTextAcceptanceGuards({
         requiresAuthoritativeMenuSource: looksLikeMenuFactQuestion(userMessage),
         requiresAllergenSource: looksLikeAllergenQuestion(userMessage),
-        appendUserMessage,
+        appendUserMessage: wire.appendUserMessage,
       }),
     });
 
@@ -219,19 +327,48 @@ async function runTurn(
 
 export async function runScenario(
   scenario: Scenario,
-  model: string,
-  apiKey: string,
+  target: EvalRunTarget,
 ): Promise<ScenarioResult> {
   const started = Date.now();
   const world = new World(toolSchemas);
   scenario.setup?.(world);
 
-  const turns: TurnRecord[] = [];
-  for (const message of scenario.turns) {
-    const turn = await runTurn(world, message, model, apiKey);
-    turns.push(turn);
-    if (turn.error) break;
-  }
+  // One client per scenario run, as production caches one per process.
+  // maxRetries 0: withRetry above owns retries, as it does for
+  // OpenRouter, so both providers share one retry policy.
+  const anthropicClient =
+    target.provider === "anthropic"
+      ? new Anthropic({
+          apiKey: target.apiKey,
+          timeout: Math.max(aiConfig.requestTimeoutMs, 60_000),
+          maxRetries: 0,
+        })
+      : null;
+  // Each branch's factory has one concrete wire type, so the generic
+  // runTurn infers a single message shape per provider.
+  const playTurns = async <M>(
+    makeWire: (
+      system: string,
+      history: PlainHistory,
+      userMessage: string,
+    ) => ProviderWire<M>,
+  ): Promise<TurnRecord[]> => {
+    const played: TurnRecord[] = [];
+    for (const message of scenario.turns) {
+      const turn = await runTurn(world, message, makeWire);
+      played.push(turn);
+      if (turn.error) break;
+    }
+    return played;
+  };
+
+  const turns = anthropicClient
+    ? await playTurns((system, history, userMessage) =>
+        anthropicWire(target, anthropicClient, system, history, userMessage),
+      )
+    : await playTurns((system, history, userMessage) =>
+        openRouterWire(target, system, history, userMessage),
+      );
 
   const visit: VisitRecord = {
     turns,
@@ -258,7 +395,8 @@ export async function runScenario(
   return {
     id: scenario.id,
     category: scenario.category,
-    model,
+    provider: target.provider,
+    model: target.model,
     passed: !infraError && checks.every((c) => c.passed),
     infraError,
     checks,
