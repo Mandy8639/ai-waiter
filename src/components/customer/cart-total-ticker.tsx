@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
 /**
  * The cart total as a mechanical odometer: each digit is a column of
@@ -9,10 +9,13 @@ import { motion } from "motion/react";
  * symbol, decimal point) stand still. Digits are keyed from the RIGHT
  * so a total that gains or loses a digit keeps its columns aligned.
  *
- * One of the redesign's four signature motions (docs/DESIGN_SYSTEM.md);
- * the global reduced-motion rule in globals.css stills it.
+ * One of the redesign's four signature motions (docs/DESIGN_SYSTEM.md).
+ * Reduced motion is honoured explicitly: motion/react animations are
+ * JS-driven, so the global CSS rule cannot still them — the roll's
+ * duration drops to zero instead.
  */
 export function CartTotalTicker({ text }: { text: string }) {
+  const reducedMotion = useReducedMotion();
   const chars = text.split("");
   return (
     <span
@@ -40,7 +43,10 @@ export function CartTotalTicker({ text }: { text: string }) {
               className="absolute inset-x-0 top-0 flex flex-col items-center"
               initial={false}
               animate={{ y: `-${digit}em` }}
-              transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
+              transition={{
+                duration: reducedMotion ? 0 : 0.3,
+                ease: [0.23, 1, 0.32, 1],
+              }}
             >
               {Array.from({ length: 10 }, (_, n) => (
                 <span key={n} className="h-[1em] leading-[1em]">

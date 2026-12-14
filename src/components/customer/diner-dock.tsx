@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ConciergeBell, ShoppingBag } from "lucide-react";
 import { useAiWaiter } from "./ai-waiter";
+import { CartCountBadge } from "./cart-count-badge";
 import { CartTotalTicker } from "./cart-total-ticker";
 import { ChefArt } from "./chef-art";
 import { cn } from "@/lib/utils";
@@ -121,12 +122,7 @@ export function DinerDock({
                   <CartTotalTicker text={cartTotalText} />
                 </span>
               )}
-              <span
-                aria-hidden="true"
-                className="type-price bg-primary-foreground text-primary flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[0.8125rem]"
-              >
-                {cartCount}
-              </span>
+              <CartCountBadge count={cartCount} />
             </span>
           </Link>
         )}

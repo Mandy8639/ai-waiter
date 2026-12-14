@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ChevronRight,
@@ -96,6 +96,25 @@ export function ItemDetailForm({
     },
     initialState,
   );
+
+  // The confirmation moment: for ~1.2 s after a successful add, the
+  // submit button itself carries the confirmation (Rose Sand, check,
+  // "Added to your order") before returning to "Add another". The
+  // persistent strip above it keeps the View order step. Triggered by
+  // the action's success state, never by the click alone. The window
+  // opens by adjusting state during render (the React-endorsed pattern
+  // for reacting to a state change) and closes on a timer.
+  const [justAdded, setJustAdded] = useState(false);
+  const [seenState, setSeenState] = useState(state);
+  if (seenState !== state) {
+    setSeenState(state);
+    if (state.success && !justAdded) setJustAdded(true);
+  }
+  useEffect(() => {
+    if (!justAdded) return;
+    const timer = setTimeout(() => setJustAdded(false), 1200);
+    return () => clearTimeout(timer);
+  }, [justAdded]);
 
   function toggleOption(group: ModifierGroupData, optionId: string) {
     setSelected((prev) => {
@@ -354,14 +373,23 @@ export function ItemDetailForm({
             type="submit"
             disabled={!isValid || isPending}
             size="lg"
-            className="w-full justify-between"
+            className={
+              justAdded
+                ? "bg-accent text-accent-foreground hover:bg-accent-hover w-full justify-between"
+                : "w-full justify-between"
+            }
           >
-            <span>
+            <span className="flex items-center gap-1.5">
+              {justAdded && (
+                <CircleCheck className="size-4" aria-hidden="true" />
+              )}
               {isPending
                 ? "Adding…"
-                : state.success
-                  ? "Add another"
-                  : "Add to order"}
+                : justAdded
+                  ? "Added to your order"
+                  : state.success
+                    ? "Add another"
+                    : "Add to order"}
             </span>
             <span className="type-price">{price(total)}</span>
           </Button>
