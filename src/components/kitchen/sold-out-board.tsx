@@ -263,7 +263,7 @@ function AvailabilityRow({
           "min-h-11 w-32 shrink-0 rounded-full border text-sm font-semibold transition-colors",
           available
             ? "border-emerald-600/40 bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/15 dark:text-emerald-400"
-            : "border-destructive bg-destructive text-white hover:opacity-90",
+            : "border-destructive bg-destructive hover:bg-destructive-hover text-white",
         )}
       >
         {available ? "Available" : "Sold out"}

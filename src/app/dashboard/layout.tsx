@@ -240,7 +240,7 @@ export default async function DashboardLayout({
         <Link href="/dashboard" className="flex items-center gap-2.5 px-3">
           <span
             aria-hidden="true"
-            className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg"
+            className="bg-sidebar-primary text-sidebar-primary-foreground flex size-8 items-center justify-center rounded-lg"
           >
             <ConciergeBell className="size-4" />
           </span>
@@ -248,7 +248,7 @@ export default async function DashboardLayout({
             <span className="type-label text-sidebar-foreground truncate text-[0.875rem] font-semibold">
               {restaurant.name}
             </span>
-            <span className="type-caption text-muted-foreground">
+            <span className="type-caption text-sidebar-foreground/60">
               Tableside
             </span>
           </span>

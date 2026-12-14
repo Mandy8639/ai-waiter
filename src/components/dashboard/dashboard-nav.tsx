@@ -43,7 +43,7 @@ export function DashboardNav({
         if (groupItems.length === 0) return null;
         return (
           <div key={group} className="flex flex-col gap-0.5">
-            <p className="type-overline text-muted-foreground px-3 pb-1.5">
+            <p className="type-overline text-sidebar-foreground/55 px-3 pb-1.5">
               {group}
             </p>
             {groupItems.map((item) => {
@@ -62,14 +62,14 @@ export function DashboardNav({
                     "type-label flex h-9 items-center gap-2.5 rounded-lg px-3 text-[0.875rem] transition-colors duration-150",
                     "focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:outline-none",
                     isActive
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
-                      : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
+                      ? "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-accent-hover font-semibold"
+                      : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground",
                   )}
                 >
                   <Icon
                     className={cn(
                       "size-4 shrink-0",
-                      isActive ? "text-primary" : "text-muted-foreground",
+                      isActive ? "text-primary" : "text-secondary",
                     )}
                     aria-hidden="true"
                   />
@@ -93,16 +93,16 @@ export function DashboardNav({
       })}
       {showAdmin && (
         <div className="flex flex-col gap-0.5">
-          <p className="type-overline text-muted-foreground px-3 pb-1.5">
+          <p className="type-overline text-sidebar-foreground/55 px-3 pb-1.5">
             Platform
           </p>
           <Link
             href="/admin"
             onClick={onNavigate}
-            className="type-label text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground focus-visible:ring-ring/50 flex h-9 items-center gap-2.5 rounded-lg px-3 text-[0.875rem] transition-colors duration-150 focus-visible:ring-3 focus-visible:outline-none"
+            className="type-label text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-ring/50 flex h-9 items-center gap-2.5 rounded-lg px-3 text-[0.875rem] transition-colors duration-150 focus-visible:ring-3 focus-visible:outline-none"
           >
             <ShieldCheck
-              className="text-muted-foreground size-4 shrink-0"
+              className="text-secondary size-4 shrink-0"
               aria-hidden="true"
             />
             <span className="flex-1">Admin</span>

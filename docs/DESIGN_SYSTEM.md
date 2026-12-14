@@ -54,6 +54,21 @@ see, not an error. The word "Contains" carries the meaning (WCAG 1.4.1).
 Dark-mode tokens are defined (derived from the Riviera hues) but not applied anywhere. Turning
 dark mode on is a product decision, not something this pass does silently.
 
+### Dashboard shell (Phase 3, Riviera brief Amendment 2)
+
+- Sidebar: Riviera Blue. Inactive items Porcelain at 75%, icons Coastal
+  Mist (`--color-secondary`), group headings Porcelain at 55%. The
+  ACTIVE item is Rose Sand (`--sidebar-primary`) with Riviera Blue
+  text — never the dark-blue hover surface; its hover deepens to
+  `--color-accent-hover` (#DEB4A6).
+- Status pills are the deep tone on its pale tint, never opacity
+  fakes: `--color-success-bg` #E4EEE5, `--color-warning-bg` #F8EBD7,
+  `--color-danger-bg` #F8E4E4, `--color-info-bg` #E4EEF3. Solid danger
+  actions hover to `--color-destructive-hover` #81232E. With these six
+  tokens the full 22-colour Riviera palette is in the token system.
+- Overview composition: greeting heading, one Coastal Mist stat card,
+  and the incomplete setup checklist is the Rose Sand featured card.
+
 ## Typography
 
 DM Sans throughout for UI; Bodoni Moda (500/600) for editorial headlines only (marketing and
