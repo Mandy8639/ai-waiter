@@ -47,8 +47,8 @@ export function OrderProgress({
             <span
               className={
                 step.state === "upcoming"
-                  ? "text-muted-foreground text-sm"
-                  : "text-sm font-medium"
+                  ? "text-muted-foreground font-mono text-[0.8125rem] tracking-wide"
+                  : "font-mono text-[0.8125rem] font-medium tracking-wide"
               }
             >
               {step.label}

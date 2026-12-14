@@ -285,7 +285,7 @@ export default async function CartPage({
 
       <section
         aria-label="Order total"
-        className="bg-card shadow-card flex flex-col gap-4 rounded-xl border p-4"
+        className="mk-ticket shadow-float flex flex-col gap-4 p-5"
       >
         <dl className="type-body-sm flex flex-col gap-2">
           <div className="flex justify-between">
@@ -313,22 +313,23 @@ export default async function CartPage({
             <dd className="type-price text-lg">{price(total)}</dd>
           </div>
         </dl>
+        <div className="flex flex-col gap-4 font-sans">
+          {!inGroup && (
+            <RewardCodeForm
+              reward={cart.reward}
+              points={rewardState?.points ?? 0}
+              currency={restaurant.currency}
+            />
+          )}
 
-        {!inGroup && (
-          <RewardCodeForm
-            reward={cart.reward}
-            points={rewardState?.points ?? 0}
-            currency={restaurant.currency}
+          <PlaceOrderForm
+            restaurantSlug={restaurantSlug}
+            disabled={!canPlaceOrder}
+            allowCustomerNotes={orderSettings.allowCustomerNotes}
+            pickup={pickup.isCounter && !inGroup ? pickup : undefined}
+            group={inGroup}
           />
-        )}
-
-        <PlaceOrderForm
-          restaurantSlug={restaurantSlug}
-          disabled={!canPlaceOrder}
-          allowCustomerNotes={orderSettings.allowCustomerNotes}
-          pickup={pickup.isCounter && !inGroup ? pickup : undefined}
-          group={inGroup}
-        />
+        </div>{" "}
         {inGroup && (
           <p className="type-caption text-muted-foreground text-center">
             Anyone at the table can send it. Everyone sees the order once

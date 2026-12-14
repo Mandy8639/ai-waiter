@@ -103,7 +103,7 @@ export default async function OrderConfirmationPage({
   );
 
   return (
-    <div className="flex flex-1 flex-col gap-5">
+    <div className="animate-print-in flex flex-1 flex-col gap-5">
       <OrderStatusSync orderId={order.id} />
 
       <div className="flex flex-col items-center gap-1 py-4 text-center">
@@ -229,7 +229,7 @@ export default async function OrderConfirmationPage({
         )}
         <div className="flex justify-between text-base font-semibold">
           <span>Total</span>
-          <span>{money(order.total)}</span>
+          <span className="font-mono">{money(order.total)}</span>
         </div>
       </div>
 

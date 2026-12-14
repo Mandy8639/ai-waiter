@@ -177,7 +177,7 @@ export function ItemDetailForm({
                   <label
                     key={option.id}
                     className={cn(
-                      "type-body-sm flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 transition-colors duration-150",
+                      "type-body-sm flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 transition-colors duration-150",
                       "has-focus-visible:ring-ring/50 has-focus-visible:ring-3",
                       checked
                         ? "border-primary bg-primary/5"

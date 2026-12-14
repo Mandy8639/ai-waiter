@@ -40,6 +40,7 @@
   --shadow-card: 0 2px 8px rgb(35 48 57 / 0.05);
   --shadow-float: 0 12px 36px rgb(35 48 57 / 0.12);
   --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
+  --animate-print-in: print-in 0.7s cubic-bezier(0.23, 1, 0.32, 1) both;
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -389,4 +390,25 @@
 
 [data-armed]:not([data-play]) :is(.mk-rise, .mk-print) {
   animation-play-state: paused;
+}
+
+/* The order-status ticket printing in: the ticket reveals top-to-bottom
+   as if fed through the printer. Signature motion (c) in the end-state
+   spec; the global reduced-motion rule stills it. */
+@keyframes print-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-6px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: translateY(0);
+  }
+}
+
+/* Editorial display face (Bodoni Moda via --font-display, loaded by the
+   layouts that use it). Marketing has mk-display; product surfaces that
+   show a restaurant's name use this. */
+@utility font-display {
+  font-family: var(--font-display), Georgia, serif;
 }
