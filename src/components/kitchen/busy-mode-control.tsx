@@ -192,13 +192,10 @@ export function BusyModeBanners() {
       {extra > 0 && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3"
+          className="border-warning/50 bg-warning-bg flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3"
         >
           <span className="flex items-center gap-2 font-medium">
-            <Hourglass
-              className="size-5 text-amber-600 dark:text-amber-400"
-              aria-hidden="true"
-            />
+            <Hourglass className="text-warning size-5" aria-hidden="true" />
             Diners are told food is taking about {extra} minutes longer.
           </span>
           {canChange && (

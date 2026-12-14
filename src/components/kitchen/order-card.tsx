@@ -58,7 +58,7 @@ function SpecialRequest({
   notes: string | null;
 }) {
   return (
-    <span className="text-foreground mt-1 block text-xs font-medium">
+    <span className="text-foreground mt-1 block text-sm font-semibold">
       {spicePreference && (
         <span className="block">
           Make it {SPICE_WORDS[spicePreference] ?? spicePreference}
@@ -93,7 +93,7 @@ function LineItem({
         </span>
       )}
       {item.modifiers.length > 0 && (
-        <span className="text-muted-foreground block text-xs">
+        <span className="text-muted-foreground block text-sm">
           {item.modifiers.map((m) => m.optionName).join(", ")}
         </span>
       )}
@@ -104,7 +104,7 @@ function LineItem({
         />
       )}
       {item.rewardCode && (
-        <span className="text-foreground mt-1 block text-xs font-medium">
+        <span className="text-foreground mt-1 block text-sm font-medium">
           Free — welcome code {item.rewardCode}
         </span>
       )}
@@ -133,10 +133,10 @@ function TicketGroupRow({
   return (
     <div className="flex flex-col gap-1.5 rounded-md border p-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium">{group.label || "Ticket"}</span>
+        <span className="text-sm font-semibold">{group.label || "Ticket"}</span>
         <Badge variant="outline">{STATUS_LABELS[group.status]}</Badge>
       </div>
-      <ul className="flex flex-col gap-1 text-sm">
+      <ul className="flex flex-col gap-1 text-lg">
         {items.map((item) => (
           <LineItem key={item.id} item={item} markUnassigned={stationView} />
         ))}
@@ -210,6 +210,23 @@ export function OrderCard({
     now !== undefined && lateAfterMinutes !== undefined
       ? minutesLate(order, now, lateAfterMinutes)
       : null;
+  // The elapsed pill is the one place colour moves on a ticket, and it
+  // moves only with time (end-state spec, kitchen): quiet under 8
+  // minutes, warning tint from 8, danger tint once the order is late
+  // by the restaurant's own kitchen_delay_minutes rule above.
+  const ageMinutes =
+    now !== undefined
+      ? Math.max(
+          0,
+          Math.floor((now - new Date(order.createdAt).getTime()) / 60000),
+        )
+      : 0;
+  const elapsedTone =
+    late !== null
+      ? "bg-danger-bg text-destructive font-semibold"
+      : ageMinutes >= 8
+        ? "bg-warning-bg text-warning font-medium"
+        : "text-muted-foreground";
   const startDue =
     order.pickup === null ||
     now === undefined ||
@@ -230,7 +247,7 @@ export function OrderCard({
     <div
       data-order-number={order.orderNumber}
       className={
-        "bg-card flex flex-col gap-3 rounded-lg border p-3 shadow-sm" +
+        "bg-card flex flex-col gap-3 rounded-lg border p-4 shadow-sm" +
         (station?.done || later ? " opacity-60" : "")
       }
     >
@@ -243,7 +260,7 @@ export function OrderCard({
           <p className="text-lg font-semibold tabular-nums">
             #{order.orderNumber}
           </p>
-          <p className="text-muted-foreground text-sm">{order.tableLabel}</p>
+          <p className="text-muted-foreground text-base">{order.tableLabel}</p>
         </div>
         <div className="flex flex-col items-end gap-1">
           {order.status === "pending" && (
@@ -269,7 +286,9 @@ export function OrderCard({
               </Badge>
             )}
           <span
-            className="text-muted-foreground text-xs"
+            className={
+              "rounded-full px-2 py-0.5 text-xs tabular-nums " + elapsedTone
+            }
             aria-label="Time since order was placed"
           >
             {elapsed}
@@ -302,7 +321,7 @@ export function OrderCard({
           ))}
         </div>
       ) : (
-        <ul className="flex flex-col gap-1.5 text-sm">
+        <ul className="flex flex-col gap-1.5 text-lg">
           {order.items.map((item) => (
             <LineItem key={item.id} item={item} markUnassigned={stationView} />
           ))}
@@ -328,7 +347,7 @@ export function OrderCard({
       )}
 
       {order.customerNote && (
-        <p className="bg-muted rounded-md p-2 text-xs">
+        <p className="bg-muted rounded-md p-2.5 text-sm">
           <span className="font-medium">Note: </span>
           {order.customerNote}
         </p>
@@ -338,6 +357,7 @@ export function OrderCard({
         <Button
           type="button"
           variant={station.done ? "outline" : "default"}
+          className="min-h-16 text-base"
           disabled={isPending}
           onClick={() => station.onToggle(!station.done)}
         >
@@ -351,7 +371,7 @@ export function OrderCard({
         {!isSplitOrMerged && showOrderAction && action && (
           <Button
             type="button"
-            className="flex-1"
+            className="min-h-16 flex-1 text-base"
             disabled={isPending}
             onClick={() => onTransition(order.id, action.targetStatus)}
           >

@@ -143,6 +143,22 @@ There are no other shadows.
 - `prefers-reduced-motion: reduce` collapses all animations and transitions to near-instant
   (global rule in `globals.css`), and every decorative animation also uses `motion-safe:`.
 
+### Kitchen (Phase 4)
+
+- Tickets read at distance: order number 18px semibold, item lines
+  18px, modifiers and special requests 14px (requests semibold — they
+  change how a dish is made), table label 16px, card padding 16px.
+- Colour moves only with time, on the elapsed pill: quiet under 8
+  minutes, warning tone on its tint from 8 minutes, danger tone on
+  its tint once the order is late by the restaurant's own
+  `kitchen_delay_minutes` rule. The words stay on the pill either way.
+- Bump targets: the primary status action and the station-done
+  button are at least 64px tall.
+- Open items (flagged, not built): a dark KDS theme and an allergen
+  band. Allergen data does not currently reach the kitchen feed at
+  all — the allergy hold lives in the guest waiter — so the band
+  needs a data change first, not a styling change.
+
 ## The Chef
 
 Where `CHEF_RESTAURANTS` lists a restaurant (or is `*`), the AI waiter appears as **the Chef**: a
