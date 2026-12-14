@@ -5,51 +5,110 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SUPPORT_CONTACT_EMAIL } from "@/lib/legal/support";
+import {
+  HONEYPOT_FIELD,
+  ORDERING_OPTIONS,
+} from "@/lib/marketing/founding-table-core";
 
 /**
  * Founding Table application form.
  *
- * TODO(launch): there is no lead-capture endpoint in the product yet.
- * Until one exists, submitting opens the visitor's own email app with the
- * application pre-addressed to SUPPORT_CONTACT_EMAIL — the tableside.menu
- * address that already forwards to the owner's inbox today (see
- * src/lib/legal/support.ts). Nothing is posted anywhere and nothing is
- * silently dropped: the visitor sees exactly what will be sent and sends
- * it themselves. Replace this hand-off with a real POST endpoint before
- * the Founding Table campaign leans on this form.
+ * Submitting posts to /api/founding-table, which saves the application
+ * (founding_table_applications, 20261213090000) and notifies the
+ * support inbox. This used to be a mailto: stub — the visitor's own
+ * email app opened with the application pre-addressed, and a lead
+ * whose owner never pressed send in that draft vanished. The mailto
+ * survives only as the failure fallback below, so no lead is ever
+ * lost to a broken endpoint: if the POST fails for any reason, the
+ * applicant is offered the same pre-addressed email instead.
  */
-const ORDERING_OPTIONS = [
-  "Servers take every order",
-  "At the counter",
-  "Another QR menu",
-  "By phone",
-  "A mix of these",
-];
-
 const selectClassName =
   "border-input focus-visible:border-ring focus-visible:ring-ring/50 h-8 w-full min-w-0 rounded-lg border bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:ring-3 md:text-sm";
 
-export function FoundingTableForm() {
-  const [sent, setSent] = useState(false);
+type FormState =
+  | { status: "idle" }
+  | { status: "submitting" }
+  | { status: "success" }
+  | { status: "error"; message: string; mailtoHref: string };
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+export function FoundingTableForm() {
+  const [state, setState] = useState<FormState>({ status: "idle" });
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const get = (name: string) => String(data.get(name) ?? "").trim();
+    const application = {
+      restaurant: get("restaurant"),
+      name: get("name"),
+      phone: get("phone"),
+      email: get("email"),
+      location: get("location"),
+      ordering: get("ordering"),
+      [HONEYPOT_FIELD]: get(HONEYPOT_FIELD),
+    };
+    // The old hand-off, kept ready before anything can fail: if the
+    // POST doesn't land, this link carries the same application into
+    // the visitor's email app, addressed to the support inbox.
     const lines = [
-      `Restaurant: ${get("restaurant")}`,
-      `Name: ${get("name")}`,
-      `Phone: ${get("phone")}`,
-      `Email: ${get("email")}`,
-      `Location: ${get("location")}`,
-      `How guests order today: ${get("ordering")}`,
+      `Restaurant: ${application.restaurant}`,
+      `Name: ${application.name}`,
+      `Phone: ${application.phone}`,
+      `Email: ${application.email}`,
+      `Location: ${application.location}`,
+      `How guests order today: ${application.ordering}`,
     ];
-    const href = `mailto:${SUPPORT_CONTACT_EMAIL}?subject=${encodeURIComponent(
-      `Founding Table application — ${get("restaurant")}`,
+    const mailtoHref = `mailto:${SUPPORT_CONTACT_EMAIL}?subject=${encodeURIComponent(
+      `Founding Table application — ${application.restaurant}`,
     )}&body=${encodeURIComponent(lines.join("\n"))}`;
-    window.location.href = href;
-    setSent(true);
+
+    setState({ status: "submitting" });
+    try {
+      const response = await fetch("/api/founding-table", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(application),
+      });
+      const result = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+      } | null;
+      if (!response.ok || !result?.ok) {
+        setState({
+          status: "error",
+          message:
+            result?.error ??
+            "We couldn't save your application just now. Please try again.",
+          mailtoHref,
+        });
+        return;
+      }
+      setState({ status: "success" });
+    } catch {
+      setState({
+        status: "error",
+        message:
+          "We couldn't save your application just now. Please try again.",
+        mailtoHref,
+      });
+    }
   }
+
+  if (state.status === "success") {
+    return (
+      <div role="status" className="flex flex-col gap-3">
+        <p className="text-base font-medium">
+          Thanks — your application is in.
+        </p>
+        <p className="text-muted-foreground text-sm">
+          We reply within 2 working days. Applying doesn&apos;t commit you to
+          anything.
+        </p>
+      </div>
+    );
+  }
+
+  const submitting = state.status === "submitting";
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -60,12 +119,19 @@ export function FoundingTableForm() {
             id="ft-restaurant"
             name="restaurant"
             required
+            maxLength={120}
             autoComplete="organization"
           />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="ft-name">Your name</Label>
-          <Input id="ft-name" name="name" required autoComplete="name" />
+          <Input
+            id="ft-name"
+            name="name"
+            required
+            maxLength={100}
+            autoComplete="name"
+          />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="ft-phone">Phone</Label>
@@ -74,6 +140,7 @@ export function FoundingTableForm() {
             name="phone"
             type="tel"
             required
+            maxLength={32}
             autoComplete="tel"
           />
         </div>
@@ -84,6 +151,7 @@ export function FoundingTableForm() {
             name="email"
             type="email"
             required
+            maxLength={254}
             autoComplete="email"
           />
         </div>
@@ -94,6 +162,7 @@ export function FoundingTableForm() {
             name="location"
             placeholder="City / neighbourhood"
             required
+            maxLength={120}
           />
         </div>
         <div className="flex flex-col gap-2">
@@ -112,19 +181,40 @@ export function FoundingTableForm() {
           </select>
         </div>
       </div>
+      {/* Honeypot: off-screen, out of the tab order, hidden from
+          assistive tech. A person never fills it; a script filling
+          every field does, and the API quietly stores nothing. */}
+      <div aria-hidden="true" className="sr-only">
+        <Label htmlFor="ft-website">Website</Label>
+        <Input
+          id="ft-website"
+          name={HONEYPOT_FIELD}
+          tabIndex={-1}
+          autoComplete="off"
+        />
+      </div>
       <div className="flex flex-col gap-3">
-        <Button type="submit" size="lg" className="self-start">
-          Apply for the Founding Table
+        <Button
+          type="submit"
+          size="lg"
+          className="self-start"
+          disabled={submitting}
+        >
+          {submitting
+            ? "Sending your application…"
+            : "Apply for the Founding Table"}
         </Button>
         <p className="text-muted-foreground text-sm">
           We reply within 2 working days. Applying doesn&apos;t commit you to
           anything.
         </p>
-        {sent ? (
-          <p role="status" className="text-sm font-medium">
-            Your email app should now open with your application addressed to
-            the Tableside team — press send there and we&apos;ll take it from
-            that point.
+        {state.status === "error" ? (
+          <p role="alert" className="text-sm font-medium">
+            {state.message}{" "}
+            <a href={state.mailtoHref} className="underline underline-offset-4">
+              Send it by email instead
+            </a>{" "}
+            and we&apos;ll take it from there.
           </p>
         ) : null}
       </div>
