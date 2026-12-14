@@ -3,6 +3,7 @@ import { Bodoni_Moda } from "next/font/google";
 import { notFound } from "next/navigation";
 import { Receipt, ShoppingBag } from "lucide-react";
 import { AiWaiterProvider } from "@/components/customer/ai-waiter";
+import { TablesideLogo } from "@/components/brand/tableside-logo";
 import { DinerDock } from "@/components/customer/diner-dock";
 import { getPublicRestaurantBySlug } from "@/lib/customer/restaurant";
 import { getActiveCustomerSession } from "@/lib/customer/session";
@@ -160,6 +161,13 @@ export default async function CustomerRestaurantLayout({
         {/* Bottom padding keeps the last dish clear of the floating dock. */}
         <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pt-5 pb-32 sm:px-6">
           {children}
+          {/* The restaurant leads; Tableside signs the foot of the page. */}
+          <footer className="mt-auto flex flex-col items-center gap-1.5 pt-12 pb-2 opacity-80">
+            <span className="type-caption text-muted-foreground">
+              Powered by
+            </span>
+            <TablesideLogo variant="horizontal-light" className="h-7 w-auto" />
+          </footer>
         </main>
 
         {isThisRestaurant && (

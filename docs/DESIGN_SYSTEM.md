@@ -206,6 +206,17 @@ still comes from the menu data.
 | `MobileNav`                    | `dashboard/mobile-nav.tsx`         | Base UI drawer for the dashboard nav below `lg`                            |
 | `DialogSheetContent`           | `ui/dialog.tsx`                    | Bottom sheet on phones, corner panel from `sm` (the waiter)                |
 
+## Brand mark
+
+The Tableside logo (the Riviera dining mark, Dec 2026) lives in `public/brand/` as transparent PNGs
+prepared from the master artwork in `brand-source/`, and renders through
+`src/components/brand/tableside-logo.tsx`. Horizontal lockup for navigation (marketing header and
+footer, the guest "Powered by" sign-off), stacked on login, the icon alone in the dashboard sidebar
+and the kitchen header. The dark variant's Porcelain wordmark is its own artwork — never a CSS
+filter, never the master PNG pasted onto the blue sidebar. The favicon, Apple touch icon and PWA
+icons are full-bleed crops of the icon. On guest surfaces the restaurant's own name and logo always
+lead; Tableside only signs the foot of the page.
+
 ## Iconography
 
 `lucide-react` only, at 16 px (inline) or 20 px (standalone), stroke 2. Icons support a label; they

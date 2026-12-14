@@ -9,6 +9,7 @@ import {
   useTransition,
 } from "react";
 import { Badge } from "@/components/ui/badge";
+import { TablesideLogo } from "@/components/brand/tableside-logo";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { listenToTopic } from "@/lib/supabase/realtime";
@@ -843,6 +844,7 @@ export function KitchenBoard({
     <div className="flex flex-1 flex-col gap-4" onClickCapture={unlock}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
+          <TablesideLogo variant="icon" alt="" className="size-8" />
           <h1 className="text-xl font-semibold tracking-tight">Kitchen</h1>
           <Badge variant={connected ? "secondary" : "outline"}>
             {connected ? "Live" : "Reconnecting…"}

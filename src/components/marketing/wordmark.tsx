@@ -1,26 +1,22 @@
+import { TablesideLogo } from "@/components/brand/tableside-logo";
 import { cn } from "@/lib/utils";
 
-/** The table mark and the name, set in the display face. */
+/**
+ * The Tableside lockup for the marketing shell: the Riviera dining mark
+ * beside the wordmark. The dark surfaces (the footer) take the Porcelain
+ * variant — separate artwork, never a filter.
+ */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("flex items-center gap-2", className)}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- a tiny static SVG; next/image adds nothing */}
-      <img
-        src="/brand/tableside-mark.svg"
-        alt=""
-        width={30}
-        height={26}
-        className="h-[26px] w-auto dark:hidden"
+    <span className={cn("flex items-center", className)}>
+      <TablesideLogo
+        variant="horizontal-light"
+        className="h-9 w-auto sm:h-10 dark:hidden"
       />
-      {/* eslint-disable-next-line @next/next/no-img-element -- as above */}
-      <img
-        src="/brand/tableside-mark-white.svg"
-        alt=""
-        width={30}
-        height={26}
-        className="hidden h-[26px] w-auto dark:block"
+      <TablesideLogo
+        variant="horizontal-dark"
+        className="hidden h-9 w-auto sm:h-10 dark:block"
       />
-      <span className="mk-display text-[1.6rem] leading-none">Tableside</span>
     </span>
   );
 }

@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AuthForm } from "@/components/auth/auth-form";
+import { TablesideLogo } from "@/components/brand/tableside-logo";
 import { isInviteToken } from "@/lib/staff/invitations-core";
 import { signIn } from "@/lib/auth/actions";
 import { PRIVACY_POLICY_PATH } from "@/lib/legal/privacy";
@@ -33,7 +34,8 @@ export default async function LoginPage({
   const accountDeleted = deleted === "1";
 
   return (
-    <div className="flex flex-1 items-center justify-center px-6 py-16">
+    <div className="flex flex-1 flex-col items-center justify-center gap-8 px-6 py-16">
+      <TablesideLogo variant="stacked-light" className="h-auto w-[210px]" />
       <Card className="w-full max-w-sm">
         <CardHeader>
           <h1 className="text-xl font-medium">Sign in</h1>
