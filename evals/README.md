@@ -1,13 +1,19 @@
 # AI waiter evaluation
 
 Can the waiter be trusted to finish a diner's request correctly? `npm test` proves the code paths;
-this measures the behaviour: 48 scripted diner visits, played through the real waiter against a
+this measures the behaviour: 57 scripted diner visits, played through the real waiter against a
 real model, each judged on what actually happened.
 
+The run targets a provider: **anthropic** (production's provider — the one a baseline should
+measure) whenever `ANTHROPIC_API_KEY` is set, else **openrouter** when `OPENROUTER_API_KEY` is
+set. `EVAL_PROVIDER=anthropic|openrouter` pins the choice; an explicit provider whose key is
+missing skips the suite rather than silently evaluating the other one.
+
 ```bash
-npm run eval:waiter                                   # every scenario, default (free) model
+npm run eval:waiter                                   # every scenario, anthropic + ANTHROPIC_API_KEY: claude-opus-5
+EVAL_PROVIDER=openrouter npm run eval:waiter          # every scenario, openrouter default (free) model
 EVAL_ONLY=confirmation,cancellation npm run eval:waiter
-EVAL_MODELS="anthropic/claude-sonnet-5,openai/gpt-5-mini" npm run eval:waiter   # paid: compare models
+EVAL_MODELS="claude-opus-5,claude-sonnet-5" npm run eval:waiter   # paid: compare models on the chosen provider
 EVAL_REPEAT=3 npm run eval:waiter                     # each scenario 3×, to see flakiness
 EVAL_MIN_PASS_RATE=90 npm run eval:waiter             # fail below 90%
 ```
@@ -17,16 +23,16 @@ Markdown summary with the failures' transcripts.
 
 ## What's real and what isn't
 
-| Real (production code, imported)                                                        | Simulated                                                             |
-| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| System prompt, history, tool definitions and argument schemas                           | Storage: cart, orders and requests live in memory (`waiter/world.ts`) |
-| The tool-calling loop and its limits (`src/lib/ai/loop.ts`)                             | The kitchen: orders only change status when a scenario says so        |
-| The text-acceptance guards (menu facts, allergens, cart claims)                         | The restaurant: a fixed fictional menu (`waiter/menu.ts`)             |
-| Order and cancel confirmation rules (`order-confirmation.ts`, `cancel-confirmation.ts`) |                                                                       |
-| Compliment shortcut and fallback replies                                                |                                                                       |
-| The OpenRouter call itself                                                              |                                                                       |
+| Real (production code, imported)                                                                               | Simulated                                                             |
+| -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| System prompt, history, tool definitions and argument schemas                                                  | Storage: cart, orders and requests live in memory (`waiter/world.ts`) |
+| The tool-calling loop and its limits (`src/lib/ai/loop.ts`)                                                    | The kitchen: orders only change status when a scenario says so        |
+| The text-acceptance guards (menu facts, allergens, cart claims)                                                | The restaurant: a fixed fictional menu (`waiter/menu.ts`)             |
+| Order and cancel confirmation rules (`order-confirmation.ts`, `cancel-confirmation.ts`)                        |                                                                       |
+| Compliment shortcut and fallback replies                                                                       |                                                                       |
+| The provider call itself, in production's wire format (Anthropic beta Messages or OpenRouter chat completions) |                                                                       |
 
-`waiter/runner.ts` mirrors `src/lib/ai/orchestrator.ts` by hand. Change one, change the other.
+`waiter/runner.ts` mirrors `src/lib/ai/orchestrator.ts` and `src/lib/ai/providers/*.ts` by hand. Change one, change the other.
 
 ## How visits are judged
 

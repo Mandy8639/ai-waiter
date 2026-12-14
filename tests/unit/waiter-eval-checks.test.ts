@@ -217,7 +217,12 @@ describe("graders", () => {
 
 describe("report", () => {
   it("excludes unjudged runs from the pass rate and ranks failures", () => {
-    const base = { model: "m", turns: [], ms: 1000 };
+    const base = {
+      provider: "openrouter" as const,
+      model: "m",
+      turns: [],
+      ms: 1000,
+    };
     const summary = summarize("m", [
       { ...base, id: "a", category: "ordering", passed: true, checks: [] },
       {

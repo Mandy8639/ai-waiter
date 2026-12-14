@@ -13,9 +13,17 @@ vi.mock("server-only", () => ({}));
  *   npm run eval:waiter
  *
  * Environment:
- *   OPENROUTER_API_KEY   required (read from .env.local by the npm script)
- *   EVAL_MODELS          comma-separated OpenRouter model ids; default: the
- *                        waiter's first built-in model (free)
+ *   EVAL_PROVIDER        "anthropic" or "openrouter"; default: anthropic
+ *                        when ANTHROPIC_API_KEY is set, else openrouter
+ *                        when OPENROUTER_API_KEY is set (see
+ *                        waiter/target.ts). Anthropic is production's
+ *                        provider — the one a baseline should measure.
+ *   ANTHROPIC_API_KEY    required for the anthropic provider
+ *   OPENROUTER_API_KEY   required for the openrouter provider
+ *                        (keys are read from .env.local by the npm script)
+ *   EVAL_MODELS          comma-separated model ids for the chosen
+ *                        provider; default: the provider's first built-in
+ *                        waiter model (anthropic: claude-opus-5)
  *   EVAL_ONLY            comma-separated scenario ids or categories
  *   EVAL_REPEAT          run each scenario N times (default 1), to see flakiness
  *   EVAL_CONCURRENCY     scenarios in flight at once (default 2; free models rate-limit)
@@ -24,19 +32,22 @@ vi.mock("server-only", () => ({}));
  * Writes evals/results/<timestamp>-<model>.json and .md.
  */
 
-const apiKey = process.env.OPENROUTER_API_KEY;
+import { resolveEvalTarget } from "./waiter/target";
 
-describe.skipIf(!apiKey)("AI waiter evaluation", () => {
+const target = resolveEvalTarget({
+  EVAL_PROVIDER: process.env.EVAL_PROVIDER,
+  EVAL_MODELS: process.env.EVAL_MODELS,
+  ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+  OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
+});
+
+describe.skipIf(!target)("AI waiter evaluation", () => {
   it("runs every scenario and writes a report", async () => {
     const { SCENARIOS } = await import("./waiter/scenarios");
     const { runScenario } = await import("./waiter/runner");
     const { summarize, toMarkdown } = await import("./waiter/report");
-    const { defaultWaiterModels } = await import("@/lib/ai/config");
 
-    const models = (process.env.EVAL_MODELS ?? defaultWaiterModels()[0])
-      .split(",")
-      .map((m) => m.trim())
-      .filter(Boolean);
+    const models = target!.models;
     const only = (process.env.EVAL_ONLY ?? "")
       .split(",")
       .map((s) => s.trim())
@@ -66,10 +77,14 @@ describe.skipIf(!apiKey)("AI waiter evaluation", () => {
         Array.from({ length: concurrency }, async () => {
           while (next < queue.length) {
             const scenario = queue[next++];
-            const result = await runScenario(scenario, model, apiKey!);
+            const result = await runScenario(scenario, {
+              provider: target!.provider,
+              model,
+              apiKey: target!.apiKey,
+            });
             results.push(result);
             console.info(
-              `${result.passed ? "✓" : result.infraError ? "?" : "✗"} ${model} ${scenario.id}` +
+              `${result.passed ? "✓" : result.infraError ? "?" : "✗"} ${target!.provider}:${model} ${scenario.id}` +
                 (result.passed
                   ? ""
                   : ` — ${
@@ -90,14 +105,18 @@ describe.skipIf(!apiKey)("AI waiter evaluation", () => {
       const slug = model.replace(/[^a-z0-9]+/gi, "_");
       writeFileSync(
         path.join(outDir, `${stamp}-${slug}.json`),
-        JSON.stringify({ summary, results }, null, 2),
+        JSON.stringify(
+          { provider: target!.provider, summary, results },
+          null,
+          2,
+        ),
       );
       writeFileSync(
         path.join(outDir, `${stamp}-${slug}.md`),
         toMarkdown(summary, results),
       );
       console.info(
-        `\n${model}: ${summary.passed}/${summary.judged} passed (${summary.passRate}%), ${summary.infraErrors} unjudged\n`,
+        `\n${target!.provider}:${model}: ${summary.passed}/${summary.judged} passed (${summary.passRate}%), ${summary.infraErrors} unjudged\n`,
       );
 
       if (minPassRate !== null) {
