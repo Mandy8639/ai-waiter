@@ -30,12 +30,12 @@ export const metadata = {
 };
 
 const STATUS_TONE: Record<OrderStatus, string> = {
-  pending: "bg-warning/15 text-warning-foreground",
-  confirmed: "bg-info/12 text-info",
-  preparing: "bg-info/12 text-info",
-  ready: "bg-success/12 text-success",
-  served: "bg-secondary text-muted-foreground",
-  cancelled: "bg-secondary text-muted-foreground line-through",
+  pending: "bg-warning-bg text-warning",
+  confirmed: "bg-info-bg text-info",
+  preparing: "bg-info-bg text-info",
+  ready: "bg-success-bg text-success",
+  served: "bg-muted text-muted-foreground",
+  cancelled: "bg-danger-bg text-destructive",
 };
 
 function StatCard({
@@ -43,25 +43,48 @@ function StatCard({
   value,
   detail,
   href,
+  mist = false,
 }: {
   label: string;
   value: React.ReactNode;
   detail?: React.ReactNode;
   href?: string;
+  mist?: boolean;
 }) {
   const body = (
     <>
-      <p className="type-label text-muted-foreground">{label}</p>
-      <p className="type-price text-foreground mt-2 text-3xl tracking-tight">
+      <p
+        className={cn(
+          "type-label",
+          mist ? "text-secondary-foreground/70" : "text-muted-foreground",
+        )}
+      >
+        {label}
+      </p>
+      <p
+        className={cn(
+          "type-price mt-2 text-3xl tracking-tight",
+          mist ? "text-secondary-foreground" : "text-foreground",
+        )}
+      >
         {value}
       </p>
       {detail && (
-        <p className="type-caption text-muted-foreground mt-1">{detail}</p>
+        <p
+          className={cn(
+            "type-caption mt-1",
+            mist ? "text-secondary-foreground/70" : "text-muted-foreground",
+          )}
+        >
+          {detail}
+        </p>
       )}
     </>
   );
-  const className =
-    "bg-card shadow-card flex flex-col rounded-xl border p-5 transition-colors";
+  const className = cn(
+    "flex flex-col rounded-xl border p-5 transition-colors",
+    mist ? "bg-secondary border-transparent" : "bg-card shadow-card",
+  );
   return href ? (
     <Link
       href={href}
@@ -97,6 +120,19 @@ export default async function DashboardOverviewPage() {
     day: "numeric",
     timeZone: overview.timeZone,
   }).format(new Date());
+  const hourInTz = Number(
+    new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      hourCycle: "h23",
+      timeZone: overview.timeZone,
+    }).format(new Date()),
+  );
+  const greeting =
+    hourInTz < 12
+      ? "Good morning"
+      : hourInTz < 17
+        ? "Good afternoon"
+        : "Good evening";
   const timeFormat = new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "2-digit",
@@ -106,14 +142,14 @@ export default async function DashboardOverviewPage() {
   const serviceState = !overview.isActive
     ? {
         label: "Paused — hidden from diners",
-        tone: "bg-destructive/10 text-destructive",
+        tone: "bg-danger-bg text-destructive",
       }
     : !overview.acceptingOrders
       ? {
           label: "Not taking orders",
-          tone: "bg-warning/15 text-warning-foreground",
+          tone: "bg-warning-bg text-warning",
         }
-      : { label: "Open for orders", tone: "bg-success/12 text-success" };
+      : { label: "Open for orders", tone: "bg-success-bg text-success" };
 
   // Only things someone should act on, each linking to where they act.
   const attention = [
@@ -199,11 +235,13 @@ export default async function DashboardOverviewPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
           <p className="type-overline text-muted-foreground">{todayLabel}</p>
-          <h1 className="type-title">{restaurant.name}</h1>
+          <h1 className="type-title">
+            {greeting}, {restaurant.name}.
+          </h1>
         </div>
         <span
           className={cn(
-            "type-label inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5",
+            "type-label inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors duration-200",
             serviceState.tone,
           )}
         >
@@ -252,7 +290,7 @@ export default async function DashboardOverviewPage() {
               <Link
                 key={item.text}
                 href={item.href}
-                className="border-warning/40 bg-warning/10 hover:bg-warning/15 focus-visible:ring-ring/50 flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors focus-visible:ring-3 focus-visible:outline-none"
+                className="border-warning/40 bg-warning-bg hover:border-warning/70 focus-visible:ring-ring/50 flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors focus-visible:ring-3 focus-visible:outline-none"
               >
                 <Icon
                   className="text-warning size-5 shrink-0"
@@ -343,6 +381,7 @@ export default async function DashboardOverviewPage() {
             href="/dashboard/orders"
           />
           <StatCard
+            mist
             label="In the kitchen now"
             value={overview.inKitchenNow}
             detail={
@@ -421,7 +460,7 @@ export default async function DashboardOverviewPage() {
                   </div>
                   <span
                     className={cn(
-                      "type-caption hidden shrink-0 rounded-full px-2 py-0.5 font-medium sm:inline",
+                      "type-caption hidden shrink-0 rounded-full px-2 py-0.5 font-medium transition-colors duration-200 sm:inline",
                       STATUS_TONE[order.status as OrderStatus] ??
                         "bg-secondary text-muted-foreground",
                     )}
@@ -451,28 +490,28 @@ export default async function DashboardOverviewPage() {
                   {setupDone} of {setup.length}
                 </Badge>
               </div>
-              <ol className="bg-card shadow-card flex flex-col rounded-xl border p-2">
+              <ol className="bg-accent text-accent-foreground flex flex-col rounded-xl p-2">
                 {setup.map((step) => (
                   <li key={step.label}>
                     <Link
                       href={step.href}
-                      className="hover:bg-secondary/60 focus-visible:ring-ring/50 flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors focus-visible:ring-3 focus-visible:outline-none"
+                      className="hover:bg-accent-hover focus-visible:ring-ring/50 flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors focus-visible:ring-3 focus-visible:outline-none"
                     >
                       {step.done ? (
                         <CircleCheck
-                          className="text-success size-5 shrink-0"
+                          className="text-primary size-5 shrink-0"
                           aria-hidden="true"
                         />
                       ) : (
                         <Circle
-                          className="text-muted-foreground/60 size-5 shrink-0"
+                          className="text-accent-foreground/50 size-5 shrink-0"
                           aria-hidden="true"
                         />
                       )}
                       <span
                         className={cn(
                           "type-body-sm flex-1",
-                          step.done && "text-muted-foreground line-through",
+                          step.done && "text-accent-foreground/60 line-through",
                         )}
                       >
                         {step.label}

@@ -242,21 +242,27 @@ export default async function GuestsPage({
         {regulars.length > 0 && (
           <div className="mt-4 overflow-x-auto rounded-md border">
             <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-muted-foreground text-xs">
+              <thead className="text-muted-foreground text-xs">
                 <tr>
-                  <th className="px-3 py-2 text-left font-medium">Regular</th>
-                  <th className="px-3 py-2 text-right font-medium">Visits</th>
-                  <th className="px-3 py-2 text-right font-medium">Last</th>
+                  <th className="px-3 py-[13px] text-left font-semibold">
+                    Regular
+                  </th>
+                  <th className="px-3 py-[13px] text-right font-semibold">
+                    Visits
+                  </th>
+                  <th className="px-3 py-[13px] text-right font-semibold">
+                    Last
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {regulars.map((r, i) => (
                   <tr key={i}>
-                    <td className="px-3 py-2">{r.name}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="px-3 py-[13px]">{r.name}</td>
+                    <td className="px-3 py-[13px] text-right tabular-nums">
                       {r.visits}
                     </td>
-                    <td className="text-muted-foreground px-3 py-2 text-right">
+                    <td className="text-muted-foreground px-3 py-[13px] text-right">
                       {formatReservationTime(r.lastVisit, restaurant.timezone)}
                     </td>
                   </tr>
@@ -279,7 +285,7 @@ export default async function GuestsPage({
                   <span className="w-12 tabular-nums">{stars} ★</span>
                   <div className="bg-muted h-2 flex-1 overflow-hidden rounded-full">
                     <div
-                      className="h-full rounded-full bg-amber-400"
+                      className="bg-warning h-full rounded-full"
                       style={{ width: `${(n / feedback.count) * 100}%` }}
                     />
                   </div>
