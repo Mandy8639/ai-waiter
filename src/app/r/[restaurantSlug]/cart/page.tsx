@@ -308,7 +308,7 @@ export default async function CartPage({
               <dd className="type-price">{price(taxAmount)}</dd>
             </div>
           )}
-          <div className="flex justify-between border-t pt-3 text-base">
+          <div className="flex justify-between border-t border-dashed pt-3 text-base">
             <dt className="font-semibold">Total</dt>
             <dd className="type-price text-lg">{price(total)}</dd>
           </div>
