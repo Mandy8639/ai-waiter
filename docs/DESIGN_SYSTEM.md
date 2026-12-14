@@ -115,12 +115,13 @@ There are no other shadows.
 
 ## Motion
 
-| Token             | Value                        | Use                       |
-| ----------------- | ---------------------------- | ------------------------- |
-| `--ease-out-soft` | `cubic-bezier(0.2, 0, 0, 1)` | Everything entering       |
-| fast              | 150 ms                       | Hover, press, chip toggle |
-| base              | 200 ms                       | Cards, reply arrival      |
-| slow              | 280 ms                       | Sheets                    |
+| Token             | Value                            | Use                          |
+| ----------------- | -------------------------------- | ---------------------------- |
+| `--ease-out`      | `cubic-bezier(0.23, 1, 0.32, 1)` | Everything entering          |
+| `--ease-out-soft` | `cubic-bezier(0.2, 0, 0, 1)`     | Legacy component transitions |
+| fast              | 150 ms                           | Hover, press, chip toggle    |
+| base              | 220 ms                           | Cards, reply arrival         |
+| slow              | 320 ms                           | Sheets, marketing reveals    |
 
 - Chat replies fade and rise 4 px as they arrive. The add-to-cart confirmation pops once. Sheets
   slide from the bottom on phones.
