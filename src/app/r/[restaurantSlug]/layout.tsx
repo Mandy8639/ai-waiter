@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bodoni_Moda } from "next/font/google";
 import { notFound } from "next/navigation";
 import { Receipt, ShoppingBag } from "lucide-react";
 import { AiWaiterProvider } from "@/components/customer/ai-waiter";
@@ -8,12 +9,21 @@ import { getActiveCustomerSession } from "@/lib/customer/session";
 import { getRestaurantWifiForGuest } from "@/lib/wifi/queries";
 import { GuestWifiButton } from "@/components/customer/guest-wifi-button";
 import { GuestOfflineSupport } from "@/components/customer/guest-offline-support";
-import { getCartItemCount } from "@/lib/cart/get-cart";
+import { getCart } from "@/lib/cart/get-cart";
+import { formatPrice } from "@/lib/format/price";
 import { isAiWaiterAvailable } from "@/lib/ai/actions";
 import { isChefEnabled } from "@/lib/chef/feature";
 import { getKitchenStatus } from "@/lib/kitchen/busy-queries";
 import { dinerNotice } from "@/lib/kitchen/busy-core";
 import { getSpecialHoursNotice } from "@/lib/menus/queries";
+
+// Editorial face for the restaurant's own name (header + hero). Loaded
+// here so diner pages never pull it for UI text.
+const bodoniModa = Bodoni_Moda({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["500", "600"],
+});
 
 export default async function CustomerRestaurantLayout({
   children,
@@ -39,14 +49,19 @@ export default async function CustomerRestaurantLayout({
 
   const session = await getActiveCustomerSession();
   const isThisRestaurant = session && session.restaurantId === restaurant.id;
-  const [cartCount, wifi] = isThisRestaurant
+  const [cart, wifi] = isThisRestaurant
     ? await Promise.all([
-        getCartItemCount(session.id),
+        getCart(restaurant.id, session.id),
         // Only for a guest seated here: the function reads the restaurant
         // from their own session (20261201090000).
         getRestaurantWifiForGuest(),
       ])
-    : [0, null];
+    : [null, null];
+  const cartCount =
+    cart?.lines.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
+  const cartTotalText = cart
+    ? formatPrice(cart.total, restaurant.currency)
+    : null;
   // Requires an active session (the AI waiter's tools operate on this
   // customer's own cart/orders) and the restaurant's own opt-in — see
   // docs/ai.md#restaurant-opt-in.
@@ -62,7 +77,9 @@ export default async function CustomerRestaurantLayout({
       restaurantSlug={restaurantSlug}
       restaurantName={restaurant.name}
     >
-      <div className="flex min-h-full w-full flex-1 flex-col">
+      <div
+        className={`${bodoniModa.variable} flex min-h-full w-full flex-1 flex-col`}
+      >
         <header className="bg-background/90 supports-backdrop-filter:bg-background/75 sticky top-0 z-20 border-b backdrop-blur-md">
           <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between gap-3 px-4 sm:px-6">
             <Link
@@ -79,7 +96,7 @@ export default async function CustomerRestaurantLayout({
                   className="size-7 shrink-0 rounded-full border object-cover"
                 />
               )}
-              <span className="truncate text-[0.9375rem] font-semibold tracking-tight">
+              <span className="font-display truncate text-[1.0625rem] font-semibold">
                 {restaurant.name}
               </span>
             </Link>
@@ -146,7 +163,11 @@ export default async function CustomerRestaurantLayout({
         </main>
 
         {isThisRestaurant && (
-          <DinerDock restaurantSlug={restaurantSlug} cartCount={cartCount} />
+          <DinerDock
+            restaurantSlug={restaurantSlug}
+            cartCount={cartCount}
+            cartTotalText={cartTotalText}
+          />
         )}
       </div>
     </AiWaiterProvider>

@@ -44,7 +44,9 @@ export function RestaurantHero({
         )}
         <div className="flex min-w-0 flex-col gap-1.5">
           {eyebrow && <p className="type-overline text-primary">{eyebrow}</p>}
-          <h1 className="type-display text-balance">{restaurant.name}</h1>
+          <h1 className="font-display text-[2.125rem] leading-[1.05] font-semibold text-balance sm:text-[2.625rem]">
+            {restaurant.name}
+          </h1>
           {restaurant.description && (
             <p className="type-body text-muted-foreground max-w-prose text-pretty">
               {restaurant.description}
