@@ -47,6 +47,7 @@
   --shadow-float: 0 12px 36px rgb(35 48 57 / 0.12);
   --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --animate-print-in: print-in 0.7s cubic-bezier(0.23, 1, 0.32, 1) both;
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
