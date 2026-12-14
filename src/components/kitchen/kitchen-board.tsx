@@ -540,9 +540,7 @@ export function KitchenBoard({
    * instead, and the queue's drain clears the copy when it settles.
    */
   function sendHeldTap(orderId: string, target: OrderStatus) {
-    sendTransition(orderId, target, () =>
-      clearHeldTap({ orderId, target }),
-    );
+    sendTransition(orderId, target, () => clearHeldTap({ orderId, target }));
   }
 
   function cancelUndo() {
