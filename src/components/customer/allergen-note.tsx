@@ -32,7 +32,7 @@ export function AllergenLine({
   return (
     <p
       className={cn(
-        "type-caption text-warning-foreground inline-flex items-start gap-1.5",
+        "type-caption text-warning inline-flex items-start gap-1.5 font-medium",
         className,
       )}
     >
