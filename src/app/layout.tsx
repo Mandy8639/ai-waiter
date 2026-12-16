@@ -4,6 +4,8 @@ import "./globals.css";
 import { SITE_URL } from "@/lib/seo/metadata";
 import { WebAnalytics } from "@/components/analytics/web-analytics";
 import { SplashDismisser } from "@/components/kitchen/splash-dismisser";
+import { LaunchCover } from "@/components/brand/launch-cover";
+import { getAppShell } from "@/lib/app-shell/server";
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
@@ -34,13 +36,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // The launch cover belongs to the store apps alone: it is rendered
+  // only when this request comes from one (see src/lib/app-shell), and
+  // web visitors never get the markup.
+  const appShell = await getAppShell();
   return (
     <html
       lang="en"
       className={`${dmSans.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        {appShell ? <LaunchCover /> : null}
         {children}
         <WebAnalytics />
         <SplashDismisser />
