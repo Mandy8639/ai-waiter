@@ -1,11 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/supabase/database.types";
-import { decideRouteAccess, PROTECTED_PREFIXES } from "@/lib/auth/route-access";
+import {
+  AUTH_PAGES,
+  decideRouteAccess,
+  PROTECTED_PREFIXES,
+} from "@/lib/auth/route-access";
 import { PATHNAME_HEADER } from "@/lib/dashboard/access-core";
 import {
   hasVerifiedTwoFactor,
   isTwoFactorPending,
+  TWO_FACTOR_PATH,
 } from "@/lib/auth/two-factor-core";
 import {
   APP_SHELL_COOKIE,
@@ -118,32 +123,63 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  // getUser() (not getSession()) revalidates against the Auth server rather
-  // than trusting whatever's in the cookie as-is.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Who is asking, from the token itself: getClaims() verifies the JWT
+  // locally against the project's published signing keys (this project
+  // signs with ES256, so no Auth-server call is needed) instead of
+  // revalidating with getUser() on every request — that round trip cost
+  // ~300ms of middleware time on every page load and server action
+  // (Vercel logs, Dec 16, 2026). The trade, taken knowingly: a revoked
+  // session or a changed account state is seen when the token refreshes
+  // (about hourly) rather than instantly; getClaims() still refreshes an
+  // expiring token first, so sessions roll over as before. Page-level
+  // code keeps its own getUser() checks (src/lib/auth/session.ts) — this
+  // change is only about the proxy's routing decision.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims ?? null;
 
-  // Two-step verification: the factors come from the user getUser() just
-  // fetched, not the cookie's copy, so a setup finished on another device
-  // counts at once. The session's level is read only when it matters.
+  // Two-step verification is the one decision the claims cannot make:
+  // they carry the session's own level (aal) but not whether the account
+  // has a verified factor at all. So the network check stays — but only
+  // at the gate: a signed-in, non-anonymous session that has not reached
+  // aal2, headed somewhere the pending state could change the outcome
+  // (a protected page, the code step itself, or a sign-in page it would
+  // be bounced from). There, the factors come from the user getUser()
+  // fetches, not the cookie's copy, so a setup finished on another
+  // device counts at once — exactly as before. Everywhere else (an aal2
+  // session, a diner, a signed-out visitor, a public page) the pending
+  // state cannot change the routing, so no call is made. A session whose
+  // level can't be read from its claims takes the gate too: when in
+  // doubt, check.
+  const pathname = request.nextUrl.pathname;
+  const gateInPlay =
+    claims !== null &&
+    claims.is_anonymous !== true &&
+    claims.aal !== "aal2" &&
+    (PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
+      pathname === TWO_FACTOR_PATH ||
+      AUTH_PAGES.includes(pathname));
   let twoFactorPending = false;
-  if (
-    user &&
-    user.is_anonymous !== true &&
-    hasVerifiedTwoFactor(user.factors)
-  ) {
-    const { data: aal } =
-      await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    twoFactorPending = isTwoFactorPending(user.factors, aal?.currentLevel);
+  if (gateInPlay) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (
+      user &&
+      user.is_anonymous !== true &&
+      hasVerifiedTwoFactor(user.factors)
+    ) {
+      const { data: aal } =
+        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      twoFactorPending = isTwoFactorPending(user.factors, aal?.currentLevel);
+    }
   }
 
-  const decision = decideRouteAccess(request.nextUrl.pathname, {
-    signedIn: Boolean(user),
+  const decision = decideRouteAccess(pathname, {
+    signedIn: Boolean(claims),
     // `is_anonymous` is optional in the SDK's type, so anything not
     // explicitly anonymous counts as a real account — the same
     // conservative reading the QR route handler uses.
-    isAnonymous: user?.is_anonymous === true,
+    isAnonymous: claims?.is_anonymous === true,
     twoFactorPending,
   });
 
