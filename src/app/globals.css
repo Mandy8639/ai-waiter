@@ -439,3 +439,97 @@
 @utility font-display {
   font-family: var(--font-display), Georgia, serif;
 }
+
+/* The store apps' launch cover (src/components/brand/launch-cover.tsx):
+   the app-icon tile settling in on the launch cream, a Riviera Blue line
+   drawn under it, the name fading up — about a second, on the motion
+   system's ease. The entrance is gated on `play`, which SplashDismisser
+   adds at the moment the native splash lifts, so the beat is always
+   seen from its first frame; `dismiss` is the fade out. The lifeline
+   animation is a trap-door: whatever has gone wrong, the cover is gone
+   by twelve seconds. Reduced motion: no entrance, the cover simply
+   shows composed until it is dismissed. */
+.launch-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: #faf8f5;
+  transition: opacity 220ms var(--ease-out);
+  animation: lc-lifeline 300ms ease-out 12s forwards;
+}
+.launch-cover.dismiss {
+  opacity: 0;
+  pointer-events: none;
+}
+.launch-cover-tile {
+  width: 84px;
+  height: 84px;
+}
+.launch-cover-line {
+  width: 56px;
+  height: 2px;
+  border-radius: 999px;
+  background: #27465b;
+}
+.launch-cover-word {
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  color: rgb(35 48 57 / 0.72);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .launch-cover.play .launch-cover-tile {
+    animation: lc-tile 650ms var(--ease-out) both;
+  }
+  .launch-cover.play .launch-cover-line {
+    animation: lc-line 450ms var(--ease-out) 300ms both;
+  }
+  .launch-cover.play .launch-cover-word {
+    animation: lc-word 400ms var(--ease-out) 480ms both;
+  }
+}
+
+@keyframes lc-tile {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes lc-line {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+@keyframes lc-word {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes lc-lifeline {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
