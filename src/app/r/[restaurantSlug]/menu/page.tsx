@@ -107,20 +107,7 @@ export default async function MenuPage({
 
   const search = q?.trim() ?? "";
   const diet = parseDietFilters(dietParam);
-  // Growth Suite A1: offer the capture card only to a guest seated at
-  // THIS restaurant, while the restaurant has it switched on, who hasn't
-  // already captured during this sitting. Null (signed-out browsing, a
-  // session elsewhere, any error) simply means no card — the menu is
-  // the point of the page.
-  const captureState = await getGuestCaptureState();
-  const showCaptureCard =
-    captureState !== null &&
-    captureState.restaurantId === restaurant.id &&
-    captureState.enabled &&
-    !captureState.captured;
   const supabase = await createClient();
-  // Phase K: approved translations in the diner's language, if any.
-  const translations = await getDinerTranslations(restaurant.id);
 
   let itemsQuery = supabase
     .from("menu_items")
@@ -157,13 +144,18 @@ export default async function MenuPage({
 
   // Independent queries — run concurrently (Batch 8 performance audit).
   // The flags query reads three booleans for the whole menu so the page
-  // only offers dietary filters that would actually narrow it.
+  // only offers dietary filters that would actually narrow it. The
+  // capture state and translations join the same round: neither depends
+  // on the menu queries, and awaiting them one by one ahead of this
+  // batch used to add two full database round trips to every open.
   const [
     { data: allCategories },
     { data: menuItems },
     { data: flagRows },
     menusResult,
     { data: mostOrderedRows },
+    captureState,
+    translations,
   ] = await Promise.all([
     supabase
       .from("categories")
@@ -197,7 +189,20 @@ export default async function MenuPage({
         args: Record<string, unknown>,
       ) => Promise<{ data: { menu_item_id: string }[] | null }>
     )("get_most_ordered_dishes", { p_restaurant_id: restaurant.id }),
+    getGuestCaptureState(),
+    // Phase K: approved translations in the diner's language, if any.
+    getDinerTranslations(restaurant.id),
   ]);
+  // Growth Suite A1: offer the capture card only to a guest seated at
+  // THIS restaurant, while the restaurant has it switched on, who hasn't
+  // already captured during this sitting. Null (signed-out browsing, a
+  // session elsewhere, any error) simply means no card — the menu is
+  // the point of the page.
+  const showCaptureCard =
+    captureState !== null &&
+    captureState.restaurantId === restaurant.id &&
+    captureState.enabled &&
+    !captureState.captured;
   const mostOrderedIds = (mostOrderedRows ?? []).map((r) => r.menu_item_id);
   const mostOrderedSet = new Set(mostOrderedIds);
 

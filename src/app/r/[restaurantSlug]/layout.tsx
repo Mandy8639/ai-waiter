@@ -34,41 +34,49 @@ export default async function CustomerRestaurantLayout({
   params: Promise<{ restaurantSlug: string }>;
 }) {
   const { restaurantSlug } = await params;
-  const restaurant = await getPublicRestaurantBySlug(restaurantSlug);
+  // The session lookup doesn't depend on the restaurant, so the two run
+  // together instead of one after another — every guest page pays for
+  // each sequential database round trip in its open time.
+  const [restaurant, session] = await Promise.all([
+    getPublicRestaurantBySlug(restaurantSlug),
+    getActiveCustomerSession(),
+  ]);
 
   if (!restaurant) {
     notFound();
   }
 
-  // Kitchen busy mode: said on every page, before anyone builds an order
-  // the kitchen can't take.
-  // Holidays and special hours likewise.
-  const [kitchenNotice, hoursNotice] = await Promise.all([
-    getKitchenStatus(restaurant.id).then(dinerNotice),
-    getSpecialHoursNotice(restaurant.id),
-  ]);
-
-  const session = await getActiveCustomerSession();
   const isThisRestaurant = session && session.restaurantId === restaurant.id;
-  const [cart, wifi] = isThisRestaurant
-    ? await Promise.all([
-        getCart(restaurant.id, session.id),
-        // Only for a guest seated here: the function reads the restaurant
-        // from their own session (20261201090000).
-        getRestaurantWifiForGuest(),
-      ])
-    : [null, null];
+  // Everything below needs only the restaurant (and, for the cart, the
+  // session id), so it all runs in one parallel round: kitchen busy mode
+  // (said on every page, before anyone builds an order the kitchen can't
+  // take), holidays and special hours, the seated guest's cart and wifi,
+  // and the AI waiter check. The waiter check carries its own two
+  // sequential lookups inside isAiWaiterAvailable; running it here keeps
+  // them off the end of the chain.
+  const [kitchenNotice, hoursNotice, cart, wifi, aiWaiterOn] =
+    await Promise.all([
+      getKitchenStatus(restaurant.id).then(dinerNotice),
+      getSpecialHoursNotice(restaurant.id),
+      isThisRestaurant
+        ? getCart(restaurant.id, session.id)
+        : Promise.resolve(null),
+      // Only for a guest seated here: the function reads the restaurant
+      // from their own session (20261201090000).
+      isThisRestaurant ? getRestaurantWifiForGuest() : Promise.resolve(null),
+      // Requires an active session (the AI waiter's tools operate on this
+      // customer's own cart/orders) and the restaurant's own opt-in — see
+      // docs/ai.md#restaurant-opt-in.
+      isThisRestaurant
+        ? isAiWaiterAvailable(restaurantSlug)
+        : Promise.resolve(false),
+    ]);
   const cartCount =
     cart?.lines.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
   const cartTotalText = cart
     ? formatPrice(cart.total, restaurant.currency)
     : null;
-  // Requires an active session (the AI waiter's tools operate on this
-  // customer's own cart/orders) and the restaurant's own opt-in — see
-  // docs/ai.md#restaurant-opt-in.
-  const aiWaiterAvailable = Boolean(
-    isThisRestaurant && (await isAiWaiterAvailable(restaurantSlug)),
-  );
+  const aiWaiterAvailable = Boolean(isThisRestaurant && aiWaiterOn);
 
   return (
     <AiWaiterProvider
