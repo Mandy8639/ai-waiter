@@ -59,6 +59,15 @@ const config: CapacitorConfig = {
     contentInset: "automatic",
   },
   plugins: {
+    SplashScreen: {
+      // Hold the launch cover (the mark on the dashboard's cream) until
+      // the page underneath has rendered — SplashDismisser in the root
+      // layout hides it — instead of lifting early and leaving a blank
+      // web view while the live page loads on a cold open.
+      launchAutoHide: false,
+      backgroundColor: "#FAF8F5",
+      showSpinner: false,
+    },
     PushNotifications: {
       // Show alerts even while the app is open on another screen; the
       // kitchen board itself also chimes.

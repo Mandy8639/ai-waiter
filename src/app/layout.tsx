@@ -3,6 +3,7 @@ import { DM_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { SITE_URL } from "@/lib/seo/metadata";
 import { WebAnalytics } from "@/components/analytics/web-analytics";
+import { SplashDismisser } from "@/components/kitchen/splash-dismisser";
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {children}
         <WebAnalytics />
+        <SplashDismisser />
       </body>
     </html>
   );
