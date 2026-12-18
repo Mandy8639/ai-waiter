@@ -46,6 +46,11 @@ export type RazorpayWebhookEvent =
       refundId: string;
       paymentId: string;
       amountMinorUnits: number;
+    }
+  | {
+      kind: "refund_failed";
+      refundId: string;
+      paymentId: string;
     };
 
 interface RazorpayEntity {
@@ -135,6 +140,18 @@ export function razorpayEventFrom(event: unknown): RazorpayWebhookEvent | null {
       refundId: refund.id,
       paymentId: refund.payment_id,
       amountMinorUnits: refund.amount,
+    };
+  }
+
+  if (e.event === "refund.failed") {
+    const refund = e.payload?.refund?.entity;
+    if (!refund || !nonEmpty(refund.id) || !nonEmpty(refund.payment_id)) {
+      return null;
+    }
+    return {
+      kind: "refund_failed",
+      refundId: refund.id,
+      paymentId: refund.payment_id,
     };
   }
 

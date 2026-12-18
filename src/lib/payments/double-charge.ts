@@ -5,6 +5,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { reportError } from "@/lib/observability/report";
 import { getPayment, refundSquarePayment } from "@/lib/pos/square/api";
 import { buildSquareRefund } from "@/lib/pos/square/refund-core";
+import {
+  createRazorpayRefund,
+  getRazorpayPayment,
+  listRefundsForPayment,
+  razorpayCredentialsFor,
+} from "./razorpay/api";
+import { buildRazorpayRefund, findReceiptRefund } from "./razorpay/refund-core";
 import { getStripe, isStripeConfigured } from "./stripe";
 
 /**
@@ -62,7 +69,11 @@ export async function refundDoubleCharge(
               conflict.id,
               providerPaymentId,
             )
-          : await refundRazorpay();
+          : await refundRazorpay(
+              conflict.restaurant_id,
+              conflict.id,
+              providerPaymentId,
+            );
   } catch (error) {
     failure = error instanceof Error ? error.message : String(error);
     reportError(error, {
@@ -118,19 +129,36 @@ async function refundStripe(
 }
 
 /**
- * Razorpay's automatic refund lands with the refunds step of the
- * Razorpay build: its refund API takes no idempotency key, so the
- * real call needs more ordering care than Stripe's or Square's. Until
- * then this refuses, and the refusal is what gets recorded on the
- * conflict — Settle up shows the restaurant "refund this yourself"
- * with this message, which is the honest interim state. No Razorpay
- * restaurant can take a payment before the connect panel ships, and
- * the refunds step lands before it.
+ * Razorpay takes no idempotency key, so the conflict id travels as
+ * the refund's receipt and the payment's existing refunds are
+ * checked first (refund-core.ts): a webhook redelivery that reaches
+ * here again reuses the refund already created instead of sending
+ * the money twice. The amount is what Razorpay itself says was
+ * charged, read back from the payment.
  */
-async function refundRazorpay(): Promise<string> {
-  throw new Error(
-    "Automatic refunds aren't available for Razorpay yet — refund this payment in Razorpay's dashboard.",
+async function refundRazorpay(
+  restaurantId: string,
+  conflictId: string,
+  razorpayPaymentId: string,
+): Promise<string> {
+  const creds = await razorpayCredentialsFor(restaurantId);
+  const existing = findReceiptRefund(
+    await listRefundsForPayment(creds, razorpayPaymentId),
+    conflictId,
   );
+  if (existing) return existing.id;
+
+  const payment = await getRazorpayPayment(creds, razorpayPaymentId);
+  const refund = await createRazorpayRefund(
+    creds,
+    razorpayPaymentId,
+    buildRazorpayRefund({
+      receipt: conflictId,
+      amountMinorUnits: payment.amountMinorUnits,
+      reason: "Paid twice: the bill was already settled",
+    }),
+  );
+  return refund.id;
 }
 
 async function refundSquare(

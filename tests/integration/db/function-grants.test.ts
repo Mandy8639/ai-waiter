@@ -24,6 +24,8 @@ const WEBHOOK_ONLY = [
   "mark_razorpay_payment_failed",
   // Razorpay external refunds (20261217090000).
   "record_external_razorpay_refund",
+  // Razorpay refund settlement from the webhook (20261218090000).
+  "mark_razorpay_refund_settled",
 ];
 
 /**
@@ -201,6 +203,7 @@ const SIGNED_IN_ONLY = [
   "start_order_payment",
   "start_refund",
   "attach_refund_square_id",
+  "attach_refund_razorpay_id",
   "submit_order",
   "sync_restaurant_payment_account_status",
   "transition_reservation_status",

@@ -11,6 +11,7 @@ import { parsePaymentError } from "./errors";
 import { parseRefundReason, parseRefundAmount } from "./refund-reason";
 import { reportError } from "@/lib/observability/report";
 import { copyRefundToSquare, sendSquareRefund } from "@/lib/pos/square/refunds";
+import { sendRazorpayRefund } from "./razorpay/refunds";
 
 /**
  * Refunding a payment.
@@ -45,11 +46,12 @@ interface StartRefundRow {
   refund_id: string;
   amount: string;
   currency: string;
-  /** Where the money goes back through (20261114090000). */
-  provider: "stripe" | "square" | "none";
+  /** Where the money goes back through (20261114090000; razorpay added 20261218090000). */
+  provider: "stripe" | "square" | "razorpay" | "none";
   stripe_payment_intent_id: string | null;
   stripe_account_id: string | null;
   square_payment_id: string | null;
+  razorpay_payment_id: string | null;
   restaurant_id: string;
 }
 
@@ -138,6 +140,28 @@ export async function refundPayment(
         outcome.status === "succeeded"
           ? `Refunded ${formatted} to the guest's card.`
           : `Refund of ${formatted} sent. Square is finishing it; Reports will show when it's done.`,
+    };
+  }
+
+  if (refund.provider === "razorpay") {
+    const outcome = await sendRazorpayRefund({
+      supabase: supabase as unknown as SupabaseClient,
+      restaurantId: refund.restaurant_id,
+      refundId: refund.refund_id,
+      razorpayPaymentId: refund.razorpay_payment_id!,
+      amount: refund.amount,
+      currency: refund.currency,
+      reason: reason.storedReason,
+    });
+    revalidatePath("/dashboard/reports");
+    if (!outcome.ok) return { error: outcome.error };
+    if (outcome.status === "failed")
+      return { error: "Razorpay declined that refund. Nothing was sent." };
+    return {
+      success:
+        outcome.status === "succeeded"
+          ? `Refunded ${formatted} to the guest.`
+          : `Refund of ${formatted} sent. Razorpay is finishing it; Reports will show when it's done.`,
     };
   }
 
