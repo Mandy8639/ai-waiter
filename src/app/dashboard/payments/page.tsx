@@ -1,6 +1,15 @@
+import { headers } from "next/headers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConnectAccountPanel } from "@/components/payments/connect-account-panel";
 import { PaymentSettingsForm } from "@/components/payments/payment-settings-form";
+import { RazorpayPanel } from "@/components/payments/razorpay-panel";
+import { getRazorpayPanelStatus } from "@/lib/payments/razorpay/connect";
+import {
+  connectRazorpay,
+  disconnectRazorpay,
+  recheckRazorpay,
+} from "@/lib/payments/razorpay/connect-actions";
+import { webhookUrlFor } from "@/lib/payments/razorpay/connect-core";
 import { createClient } from "@/lib/supabase/server";
 import { requireCurrentRestaurant } from "@/lib/restaurants/require-current-restaurant";
 import {
@@ -60,33 +69,58 @@ export default async function PaymentsPage() {
   // still shows; changing it happens on the website.
   const plansForSale = canSellPlans(await getAppShell());
 
-  const [{ data: account }, { data: settings }, { data: cardProvider }] =
-    await Promise.all([
-      supabase
-        .from("restaurant_payment_accounts")
-        .select("charges_enabled, payouts_enabled, details_submitted")
-        .eq("restaurant_id", restaurant.id)
-        .maybeSingle(),
-      supabase
-        .from("restaurant_settings")
-        .select(
-          "payment_timing, accept_card, accept_cash, accept_card_terminal, tipping_enabled",
-        )
-        .eq("restaurant_id", restaurant.id)
-        .maybeSingle(),
-      // Square phase 2 (20261110090000), newer than database.types.ts.
-      (
-        supabase as unknown as {
-          rpc: (
-            fn: string,
-            args: Record<string, unknown>,
-          ) => Promise<{ data: unknown }>;
-        }
-      ).rpc("restaurant_card_provider", { p_restaurant_id: restaurant.id }),
-    ]);
+  const [
+    { data: account },
+    { data: settings },
+    { data: cardProvider },
+    { data: restaurantRow },
+  ] = await Promise.all([
+    supabase
+      .from("restaurant_payment_accounts")
+      .select("charges_enabled, payouts_enabled, details_submitted")
+      .eq("restaurant_id", restaurant.id)
+      .maybeSingle(),
+    supabase
+      .from("restaurant_settings")
+      .select(
+        "payment_timing, accept_card, accept_cash, accept_card_terminal, tipping_enabled",
+      )
+      .eq("restaurant_id", restaurant.id)
+      .maybeSingle(),
+    // Square phase 2 (20261110090000), newer than database.types.ts.
+    (
+      supabase as unknown as {
+        rpc: (
+          fn: string,
+          args: Record<string, unknown>,
+        ) => Promise<{ data: unknown }>;
+      }
+    ).rpc("restaurant_card_provider", { p_restaurant_id: restaurant.id }),
+    supabase
+      .from("restaurants")
+      .select("country")
+      .eq("id", restaurant.id)
+      .maybeSingle(),
+  ]);
   // A restaurant taking cards through Square can accept card payments
   // without any Stripe account (Settings → Point of sale).
   const paysThroughSquare = cardProvider === "square";
+  const paysThroughRazorpay = cardProvider === "razorpay";
+
+  // Razorpay is the India rail: its panel shows only for restaurants
+  // whose country is India, and its status includes a live probe of
+  // the stored keys, so it is fetched only when it will render.
+  const isIndia = restaurantRow?.country === "IN";
+  const razorpayStatus = isIndia
+    ? await getRazorpayPanelStatus(restaurant.id)
+    : null;
+  const requestHeaders = await headers();
+  const requestHost = requestHeaders.get("host");
+  const appOrigin =
+    process.env.APP_URL?.trim() ||
+    (requestHost
+      ? `${requestHeaders.get("x-forwarded-proto") ?? "https"}://${requestHost}`
+      : "https://tableside.menu");
 
   const stripeConfigured = isStripeConfigured();
   const plan = await getRestaurantPlan(restaurant.id);
@@ -289,6 +323,25 @@ export default async function PaymentsPage() {
         </CardContent>
       </Card>
 
+      {razorpayStatus && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">
+              Razorpay account (India)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RazorpayPanel
+              status={razorpayStatus}
+              webhookUrl={webhookUrlFor(appOrigin, restaurant.id)}
+              connectAction={connectRazorpay.bind(null, restaurant.id)}
+              disconnectAction={disconnectRazorpay.bind(null, restaurant.id)}
+              recheckAction={recheckRazorpay.bind(null, restaurant.id)}
+            />
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">How you take payment</CardTitle>
@@ -297,9 +350,12 @@ export default async function PaymentsPage() {
           <PaymentSettingsForm
             action={updatePaymentSettings.bind(null, restaurant.id)}
             chargesEnabled={
-              paysThroughSquare || (account?.charges_enabled ?? false)
+              paysThroughSquare ||
+              paysThroughRazorpay ||
+              (account?.charges_enabled ?? false)
             }
             paysThroughSquare={paysThroughSquare}
+            paysThroughRazorpay={paysThroughRazorpay}
             defaultValues={{
               paymentTiming: settings?.payment_timing ?? "at_end",
               acceptCard: settings?.accept_card ?? false,
