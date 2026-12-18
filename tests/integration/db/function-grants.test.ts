@@ -19,6 +19,9 @@ const WEBHOOK_ONLY = [
   "mark_order_payment_failed",
   "mark_refund_settled",
   "record_restaurant_subscription",
+  // Razorpay webhooks (20261215090000): same rule, different rail.
+  "settle_razorpay_payment",
+  "mark_razorpay_payment_failed",
 ];
 
 /**
@@ -150,6 +153,12 @@ const SIGNED_IN_ONLY = [
   "is_valid_order_status_transition",
   "is_valid_reservation_status_transition",
   "link_restaurant_payment_account",
+  // Razorpay connection (20261215090000): each checks the caller is the
+  // restaurant's owner/manager inside, as link_restaurant_payment_account
+  // does.
+  "link_restaurant_razorpay_account",
+  "unlink_restaurant_razorpay_account",
+  "get_razorpay_connection",
   "merge_orders_into_ticket",
   "note_reward_code_attempt",
   // Review requests & recovery (20261205090000): each finds the alert (or

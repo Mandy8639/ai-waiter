@@ -47,7 +47,7 @@ interface StartTabPaymentRow {
   stripe_account_id: string | null;
   order_count: number;
   /** Who takes this payment, named by start_tab_payment (20261214090000). */
-  provider: "stripe" | "square";
+  provider: "stripe" | "square" | "razorpay";
 }
 
 /** Absolute origin for Stripe's return URLs, derived from the live request. */
