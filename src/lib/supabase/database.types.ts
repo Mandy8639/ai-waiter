@@ -1452,9 +1452,26 @@ export interface Database {
           refund_id: string;
           amount: string;
           currency: string;
+          provider: string;
           stripe_payment_intent_id: string;
           stripe_account_id: string;
+          square_payment_id: string;
+          restaurant_id: string;
+          payment_total: string;
+          razorpay_payment_id: string;
         }[];
+      };
+      attach_refund_razorpay_id: {
+        Args: {
+          p_refund_id: string;
+          p_razorpay_refund_id: string;
+          p_status: string;
+        };
+        Returns: string;
+      };
+      mark_razorpay_refund_settled: {
+        Args: { p_razorpay_refund_id: string; p_status: string };
+        Returns: boolean;
       };
       attach_refund_stripe_id: {
         Args: {

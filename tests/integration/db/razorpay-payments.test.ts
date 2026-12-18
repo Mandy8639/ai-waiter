@@ -459,5 +459,137 @@ describe("Razorpay payments", () => {
         ).rejects.toThrow(/permission denied/);
       });
     });
+
+    describe("refund flow (20261218090000)", () => {
+      async function settledRefundable() {
+        const f = await fullOrderFixture(db);
+        const { ownerId } = await razorpayRestaurant(f);
+        const { rows: started } = await startOrder(
+          f.customerUserId,
+          f.orderId,
+          1,
+        );
+        const payment = started[0];
+        const linkId = `plink_${crypto.randomUUID().replaceAll("-", "")}`;
+        await db.asUser(f.customerUserId, (c) =>
+          c.query("select public.attach_razorpay_payment_link($1, $2, $3);", [
+            payment.payment_id,
+            linkId,
+            "https://rzp.io/l/test",
+          ]),
+        );
+        const payId = `pay_${crypto.randomUUID().replaceAll("-", "")}`;
+        expect(
+          await settle(
+            linkId,
+            payId,
+            Math.round(Number(payment.total_amount) * 100),
+            payment.currency,
+          ),
+        ).toBe("settled");
+        return { f, ownerId, payment, payId };
+      }
+
+      const startRefund = (
+        userId: string,
+        paymentId: string,
+        amount: number | null = null,
+      ) =>
+        db.asUser(userId, (c) =>
+          c.query<{
+            refund_id: string;
+            provider: string;
+            razorpay_payment_id: string;
+            amount: string;
+          }>("select * from public.start_refund($1, $2, $3);", [
+            paymentId,
+            amount,
+            "Guest asked for their money back",
+          ]),
+        );
+
+      it("starts a refund on the razorpay provider, as a pending row", async () => {
+        const { ownerId, payment, payId } = await settledRefundable();
+        const { rows } = await startRefund(ownerId, payment.payment_id, 5);
+        expect(rows[0].provider).toBe("razorpay");
+        expect(rows[0].razorpay_payment_id).toBe(payId);
+        expect(Number(rows[0].amount)).toBe(5);
+
+        const { rows: refundRows } = await db.admin.query<{
+          status: string;
+          razorpay_refund_id: string | null;
+        }>(
+          "select status, razorpay_refund_id from public.payment_refunds where id = $1;",
+          [rows[0].refund_id],
+        );
+        expect(refundRows[0].status).toBe("pending");
+        expect(refundRows[0].razorpay_refund_id).toBeNull();
+      });
+
+      it("refuses a refund started by the diner who paid", async () => {
+        const { f, payment } = await settledRefundable();
+        await expect(
+          startRefund(f.customerUserId, payment.payment_id, 5),
+        ).rejects.toThrow(/REFUND_FORBIDDEN/);
+      });
+
+      it("attaches the Razorpay refund id and settles it from the webhook", async () => {
+        const { f, ownerId, payment } = await settledRefundable();
+        const { rows } = await startRefund(ownerId, payment.payment_id, 5);
+        const refundId = rows[0].refund_id;
+        const razorpayRefundId = `rfnd_${crypto
+          .randomUUID()
+          .replaceAll("-", "")}`;
+
+        const attach = (userId: string, status: string) =>
+          db
+            .asUser(userId, (c) =>
+              c.query<{ r: string }>(
+                "select public.attach_refund_razorpay_id($1, $2, $3) as r;",
+                [refundId, razorpayRefundId, status],
+              ),
+            )
+            .then((r) => r.rows[0].r);
+
+        // Creation usually reports pending; the row keeps the id.
+        expect(await attach(ownerId, "pending")).toBe("pending");
+        // A diner can't attach anything to anyone's refund.
+        await expect(attach(f.customerUserId, "processed")).rejects.toThrow(
+          /REFUND_FORBIDDEN/,
+        );
+
+        const markSettled = (status: string) =>
+          db.admin
+            .query<{ r: boolean }>(
+              "select public.mark_razorpay_refund_settled($1, $2) as r;",
+              [razorpayRefundId, status],
+            )
+            .then((r) => r.rows[0].r);
+
+        expect(await markSettled("succeeded")).toBe(true);
+        expect(await markSettled("succeeded")).toBe(true);
+        // Never downgraded by a late failure event.
+        expect(await markSettled("failed")).toBe(true);
+
+        const { rows: refundRows } = await db.admin.query<{
+          status: string;
+          refunded_at: string | null;
+        }>(
+          "select status, refunded_at from public.payment_refunds where id = $1;",
+          [refundId],
+        );
+        expect(refundRows[0].status).toBe("succeeded");
+        expect(refundRows[0].refunded_at).not.toBeNull();
+
+        // And an id nobody knows is a quiet false, not an error.
+        expect(
+          await db.admin
+            .query<{ r: boolean }>(
+              "select public.mark_razorpay_refund_settled('rfnd_nope', 'succeeded') as r;",
+            )
+            .then((r) => r.rows[0].r),
+        ).toBe(false);
+      });
+    });
   });
 });

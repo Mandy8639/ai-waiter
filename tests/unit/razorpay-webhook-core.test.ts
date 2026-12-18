@@ -120,6 +120,21 @@ describe("razorpayEventFrom", () => {
     });
   });
 
+  it("reads a failed refund", () => {
+    expect(
+      razorpayEventFrom({
+        event: "refund.failed",
+        payload: {
+          refund: { entity: { id: "rfnd_X", payment_id: "pay_Y" } },
+        },
+      }),
+    ).toEqual({
+      kind: "refund_failed",
+      refundId: "rfnd_X",
+      paymentId: "pay_Y",
+    });
+  });
+
   it("ignores everything else, including payment.captured", () => {
     // payment.captured names no link; payment_link.paid is the only
     // settle trigger by design.

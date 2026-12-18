@@ -6,6 +6,12 @@ import {
   parsePaymentLinkResponse,
   type RazorpayPaymentLinkRequest,
 } from "./checkout-core";
+import {
+  parseRazorpayRefund,
+  parseRazorpayRefundList,
+  type RazorpayRefund,
+  type RazorpayRefundRequest,
+} from "./refund-core";
 
 /**
  * Razorpay's API, spoken with the restaurant's own keys.
@@ -37,6 +43,86 @@ export class RazorpayError extends Error {
  */
 function adminClient(): SupabaseClient {
   return createAdminClient() as unknown as SupabaseClient;
+}
+
+export interface RazorpayCredentials {
+  keyId: string;
+  keySecret: string;
+}
+
+/**
+ * A restaurant's Razorpay keys, decrypted. Reads with the service key:
+ * callers must already have established the caller may act for this
+ * restaurant (a signed-in owner/manager flow, a started payment, or a
+ * webhook that has verified its signature).
+ */
+export async function razorpayCredentialsFor(
+  restaurantId: string,
+): Promise<RazorpayCredentials> {
+  const { data, error } = await adminClient()
+    .from("restaurant_razorpay_connections")
+    .select("key_id, key_secret_enc")
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle();
+  if (error) {
+    throw new RazorpayError(
+      "Couldn't read the Razorpay connection.",
+      error.message,
+    );
+  }
+  if (!data) {
+    throw new RazorpayError("Razorpay isn't connected for this restaurant.");
+  }
+  try {
+    return {
+      keyId: data.key_id,
+      keySecret: decryptToken(
+        data.key_secret_enc,
+        parseTokenKey(process.env.POS_TOKEN_ENCRYPTION_KEY),
+      ),
+    };
+  } catch (e) {
+    throw new RazorpayError(
+      "Couldn't read the Razorpay connection.",
+      e instanceof Error ? e.message : undefined,
+    );
+  }
+}
+
+/** One authenticated call to Razorpay's API, with its error shape flattened into RazorpayError. */
+async function razorpayFetch(
+  creds: RazorpayCredentials,
+  path: string,
+  init?: { method?: string; body?: unknown },
+): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(`${RAZORPAY_API_BASE}${path}`, {
+      method: init?.method ?? "GET",
+      headers: {
+        Authorization: `Basic ${Buffer.from(
+          `${creds.keyId}:${creds.keySecret}`,
+        ).toString("base64")}`,
+        "Content-Type": "application/json",
+      },
+      body: init?.body === undefined ? undefined : JSON.stringify(init.body),
+    });
+  } catch (e) {
+    throw new RazorpayError(
+      "Couldn't reach Razorpay. Please try again.",
+      e instanceof Error ? e.message : undefined,
+    );
+  }
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const description = (body as { error?: { description?: unknown } } | null)
+      ?.error?.description;
+    throw new RazorpayError(
+      "Razorpay refused that request.",
+      typeof description === "string" ? description : `HTTP ${response.status}`,
+    );
+  }
+  return body;
 }
 
 export interface RazorpayPaymentContext {
@@ -78,47 +164,20 @@ export async function razorpayPaymentContext(
     throw new RazorpayError("This payment can't be started.");
   }
 
-  const [{ data: connection, error: connectionError }, { data: restaurant }] =
-    await Promise.all([
-      admin
-        .from("restaurant_razorpay_connections")
-        .select("key_id, key_secret_enc")
-        .eq("restaurant_id", payment.restaurant_id)
-        .maybeSingle(),
-      admin
-        .from("restaurants")
-        .select("name")
-        .eq("id", payment.restaurant_id)
-        .maybeSingle(),
-    ]);
-  if (connectionError) {
-    throw new RazorpayError(
-      "Couldn't read the Razorpay connection.",
-      connectionError.message,
-    );
-  }
-  if (!connection) {
-    throw new RazorpayError("Razorpay isn't connected for this restaurant.");
-  }
-
-  let keySecret: string;
-  try {
-    keySecret = decryptToken(
-      connection.key_secret_enc,
-      parseTokenKey(process.env.POS_TOKEN_ENCRYPTION_KEY),
-    );
-  } catch (e) {
-    throw new RazorpayError(
-      "Couldn't read the Razorpay connection.",
-      e instanceof Error ? e.message : undefined,
-    );
-  }
+  const [creds, { data: restaurant }] = await Promise.all([
+    razorpayCredentialsFor(payment.restaurant_id),
+    admin
+      .from("restaurants")
+      .select("name")
+      .eq("id", payment.restaurant_id)
+      .maybeSingle(),
+  ]);
 
   return {
     restaurantId: payment.restaurant_id,
     restaurantName: restaurant?.name ?? "the restaurant",
-    keyId: connection.key_id,
-    keySecret,
+    keyId: creds.keyId,
+    keySecret: creds.keySecret,
     existingCheckoutUrl: payment.razorpay_checkout_url ?? null,
     totalAmount: payment.total_amount,
     currency: payment.currency,
@@ -171,33 +230,73 @@ export async function createPaymentLink(
   context: RazorpayPaymentContext,
   request: RazorpayPaymentLinkRequest,
 ): Promise<{ id: string; url: string }> {
-  let response: Response;
-  try {
-    response = await fetch(`${RAZORPAY_API_BASE}/payment_links`, {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${Buffer.from(
-          `${context.keyId}:${context.keySecret}`,
-        ).toString("base64")}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(request),
-    });
-  } catch (e) {
-    throw new RazorpayError(
-      "Couldn't reach Razorpay. Please try again.",
-      e instanceof Error ? e.message : undefined,
-    );
-  }
-
-  const body: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const description = (body as { error?: { description?: unknown } } | null)
-      ?.error?.description;
-    throw new RazorpayError(
-      "Couldn't reach Razorpay. Please try again.",
-      typeof description === "string" ? description : `HTTP ${response.status}`,
-    );
-  }
+  const body = await razorpayFetch(context, "/payment_links", {
+    method: "POST",
+    body: request,
+  });
   return parsePaymentLinkResponse(body);
+}
+
+export interface RazorpayPayment {
+  id: string;
+  amountMinorUnits: number;
+  currency: string;
+  status: string;
+}
+
+/** A payment as Razorpay sees it — the double-charge refund checks the amount here rather than trusting any local copy. */
+export async function getRazorpayPayment(
+  creds: RazorpayCredentials,
+  paymentId: string,
+): Promise<RazorpayPayment> {
+  const body = (await razorpayFetch(
+    creds,
+    `/payments/${encodeURIComponent(paymentId)}`,
+  )) as {
+    id?: unknown;
+    amount?: unknown;
+    currency?: unknown;
+    status?: unknown;
+  } | null;
+  if (
+    !body ||
+    typeof body.id !== "string" ||
+    typeof body.amount !== "number" ||
+    typeof body.currency !== "string" ||
+    typeof body.status !== "string"
+  ) {
+    throw new RazorpayError("Razorpay returned an unreadable payment.");
+  }
+  return {
+    id: body.id,
+    amountMinorUnits: body.amount,
+    currency: body.currency,
+    status: body.status,
+  };
+}
+
+/** Every refund Razorpay holds for a payment — the retry-safety check before creating another (refunds.ts). */
+export async function listRefundsForPayment(
+  creds: RazorpayCredentials,
+  paymentId: string,
+): Promise<RazorpayRefund[]> {
+  const body = await razorpayFetch(
+    creds,
+    `/payments/${encodeURIComponent(paymentId)}/refunds?count=100`,
+  );
+  return parseRazorpayRefundList(body);
+}
+
+/** Creates a refund against a payment on the restaurant's account. Completion is async: the webhook settles the row. */
+export async function createRazorpayRefund(
+  creds: RazorpayCredentials,
+  paymentId: string,
+  request: RazorpayRefundRequest,
+): Promise<RazorpayRefund> {
+  const body = await razorpayFetch(
+    creds,
+    `/payments/${encodeURIComponent(paymentId)}/refund`,
+    { method: "POST", body: request },
+  );
+  return parseRazorpayRefund(body);
 }

@@ -166,9 +166,59 @@ export async function POST(request: Request, { params }: Context) {
     return NextResponse.json({ received: true, result: String(data) });
   }
 
-  // refund_processed: a refund the restaurant made in Razorpay itself,
-  // recorded so Reports stay true. One Tableside started is already
-  // recorded under its refund id and answers 'already'.
+  if (event.kind === "refund_failed") {
+    // A refund Tableside started has failed: settle its row so the
+    // money it held against the payment is released. One it didn't
+    // start moved no money and leaves nothing to record.
+    const { data, error } = await admin.rpc(
+      "mark_razorpay_refund_settled" as never,
+      {
+        p_razorpay_refund_id: event.refundId,
+        p_status: "failed",
+      } as never,
+    );
+    if (error) {
+      reportError(error, {
+        scope: "razorpay.webhook.refund_settle",
+        extra: { razorpayRefundId: event.refundId, restaurantId },
+      });
+      return NextResponse.json(
+        { error: "could not apply event" },
+        { status: 500 },
+      );
+    }
+    return NextResponse.json({
+      received: true,
+      result: data === true ? "settled" : "ignored",
+    });
+  }
+
+  // refund_processed. Ours first: a refund Tableside started settles
+  // its pending row. mark_razorpay_refund_settled answers false for a
+  // refund it doesn't know — that one is the restaurant's own, made
+  // in Razorpay's dashboard, and gets recorded below so Reports stay
+  // true.
+  const { data: settled, error: settleError } = await admin.rpc(
+    "mark_razorpay_refund_settled" as never,
+    {
+      p_razorpay_refund_id: event.refundId,
+      p_status: "succeeded",
+    } as never,
+  );
+  if (settleError) {
+    reportError(settleError, {
+      scope: "razorpay.webhook.refund_settle",
+      extra: { razorpayRefundId: event.refundId, restaurantId },
+    });
+    return NextResponse.json(
+      { error: "could not apply event" },
+      { status: 500 },
+    );
+  }
+  if (settled === true) {
+    return NextResponse.json({ received: true, result: "settled" });
+  }
+
   const { data, error } = await admin.rpc(
     "record_external_razorpay_refund" as never,
     {
