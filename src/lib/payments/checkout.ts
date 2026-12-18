@@ -45,7 +45,7 @@ interface StartPaymentRow {
   /** NULL when the restaurant takes cards through Square. */
   stripe_account_id: string | null;
   /** Who takes this payment, named by start_order_payment (20261214090000). */
-  provider: "stripe" | "square";
+  provider: "stripe" | "square" | "razorpay";
 }
 
 /** Absolute origin for Stripe's return URLs, derived from the live request. */
