@@ -1402,6 +1402,7 @@ export interface Database {
           total_amount: string;
           currency: string;
           stripe_account_id: string;
+          provider: string;
         }[];
       };
       start_tab_payment: {
@@ -1416,6 +1417,7 @@ export interface Database {
           currency: string;
           stripe_account_id: string;
           order_count: number;
+          provider: string;
         }[];
       };
       attach_payment_checkout_session: {

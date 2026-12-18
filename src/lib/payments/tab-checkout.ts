@@ -46,6 +46,8 @@ interface StartTabPaymentRow {
   /** NULL when the restaurant takes cards through Square. */
   stripe_account_id: string | null;
   order_count: number;
+  /** Who takes this payment, named by start_tab_payment (20261214090000). */
+  provider: "stripe" | "square";
 }
 
 /** Absolute origin for Stripe's return URLs, derived from the live request. */
@@ -87,9 +89,9 @@ export async function startTabCheckout(
     return { error: "Couldn't start this payment. Please try again." };
   }
 
-  // A NULL Stripe account means this restaurant takes cards through Square
-  // (start_tab_payment, 20261110090000).
-  if (payment.stripe_account_id === null) {
+  // start_tab_payment names the provider (20261214090000), as
+  // start_order_payment does.
+  if (payment.provider === "square") {
     const square = await openSquareCheckout({
       supabase,
       payment,
@@ -102,6 +104,14 @@ export async function startTabCheckout(
   }
 
   if (!isStripeConfigured()) {
+    return { error: "Card payments aren't set up for this restaurant yet." };
+  }
+
+  // The provider is Stripe from here, and start_tab_payment only
+  // returns a Stripe payment once the account passed its readiness
+  // check — so the account id is present, as in startOrderCheckout.
+  const stripeAccountId = payment.stripe_account_id;
+  if (!stripeAccountId) {
     return { error: "Card payments aren't set up for this restaurant yet." };
   }
 
@@ -187,7 +197,7 @@ export async function startTabCheckout(
         },
       },
       {
-        stripeAccount: payment.stripe_account_id,
+        stripeAccount: stripeAccountId,
         // Keyed on the payment row, so a double submit reuses the session
         // rather than opening a second one against the same tab.
         idempotencyKey: `checkout:${payment.payment_id}`,
