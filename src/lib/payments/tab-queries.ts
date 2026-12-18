@@ -25,6 +25,8 @@ export interface TabPaymentState {
   currency: string;
   canTakeCard: boolean;
   tippingEnabled: boolean;
+  /** Who would take the payment (stripe, square, razorpay) — the pay panel names it. */
+  provider: string;
   /**
    * A tab payment already open at Stripe. start_tab_payment() reuses it,
    * but only when the tip matches — so the panel defaults the tip to this
@@ -59,6 +61,7 @@ export async function getTabPaymentState(
   const settings = settingsResult.data?.[0];
   const canTakeCard = settings?.can_take_card ?? false;
   const tippingEnabled = settings?.tipping_enabled ?? false;
+  const provider = settings?.provider ?? "stripe";
 
   const orders = (ordersResult.data ?? []).map((o) => ({
     id: o.id,
@@ -76,6 +79,7 @@ export async function getTabPaymentState(
       currency: "USD",
       canTakeCard,
       tippingEnabled,
+      provider,
       pendingTip: null,
       mixedCurrency: false,
     };
@@ -107,5 +111,5 @@ export async function getTabPaymentState(
     };
   });
 
-  return { ...deriveTab(orders, rows), canTakeCard, tippingEnabled };
+  return { ...deriveTab(orders, rows), canTakeCard, tippingEnabled, provider };
 }

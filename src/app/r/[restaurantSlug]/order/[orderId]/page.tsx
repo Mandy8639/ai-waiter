@@ -271,6 +271,7 @@ export default async function OrderConfirmationPage({
           orderTotal={order.total}
           currency={order.currency}
           tippingEnabled={payment.tippingEnabled}
+          provider={payment.provider}
           hasFailedAttempt={payment.hasFailedAttempt}
           payAction={payForThisOrder}
         />

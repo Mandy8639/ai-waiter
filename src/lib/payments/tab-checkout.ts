@@ -9,6 +9,7 @@ import { parsePaymentError } from "./errors";
 import { parseTip } from "./tip";
 import { reportError } from "@/lib/observability/report";
 import { openSquareCheckout } from "@/lib/pos/square/checkout";
+import { openRazorpayCheckout } from "./razorpay/checkout";
 
 /**
  * Paying a whole tab by card — every unpaid order in this diner's session,
@@ -101,6 +102,20 @@ export async function startTabCheckout(
     if ("error" in square) return { error: square.error };
     // Outside any try: redirect() signals by throwing.
     redirect(square.url);
+  }
+
+  // Razorpay, as in startOrderCheckout: a Payment Link on the
+  // restaurant's own account, for the whole tab.
+  if (payment.provider === "razorpay") {
+    const razorpay = await openRazorpayCheckout({
+      supabase,
+      payment,
+      redirectUrl: `${await appOrigin()}/r/${restaurantSlug}/orders?paid=1`,
+      scope: "payments.tab.razorpay",
+    });
+    if ("error" in razorpay) return { error: razorpay.error };
+    // Outside any try: redirect() signals by throwing.
+    redirect(razorpay.url);
   }
 
   if (!isStripeConfigured()) {
