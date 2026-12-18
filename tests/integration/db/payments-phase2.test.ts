@@ -622,7 +622,11 @@ describe("payments phase 2 — order_payments", () => {
 
     it("never exposes the connected account to a diner", async () => {
       // The function's whole purpose is to answer the question without
-      // handing over the account, which is owner/manager-gated.
+      // handing over the account, which is owner/manager-gated. The
+      // provider's NAME joined the whitelist in 20261216090000: it is
+      // public by design (the diner is about to be sent to that
+      // provider's checkout, and the pay panel names it) — account ids
+      // and anything else still trip this exact-match check.
       const f = await fullOrderFixture(db);
       await enableCardPayments(db, f.restaurantId);
 
@@ -633,7 +637,11 @@ describe("payments phase 2 — order_payments", () => {
         );
         return Object.keys(rows[0] as Record<string, unknown>);
       });
-      expect(cols.sort()).toEqual(["can_take_card", "tipping_enabled"]);
+      expect(cols.sort()).toEqual([
+        "can_take_card",
+        "provider",
+        "tipping_enabled",
+      ]);
 
       const leaked = await db.asUser(f.customerUserId, async (c) => {
         const { rows } = await c.query(

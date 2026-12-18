@@ -33,15 +33,24 @@ export function PayOrderPanel({
   orderTotal,
   currency,
   tippingEnabled,
+  provider,
   hasFailedAttempt,
   payAction,
 }: {
   orderTotal: number;
   currency: string;
   tippingEnabled: boolean;
+  /** stripe, square or razorpay — named in the button and the note below it. */
+  provider: string;
   hasFailedAttempt: boolean;
   payAction: Action;
 }) {
+  const providerName =
+    provider === "razorpay"
+      ? "Razorpay"
+      : provider === "square"
+        ? "Square"
+        : "Stripe";
   const [state, pay, paying] = useActionState(payAction, initialState);
   const [tip, setTip] = useState("0");
 
@@ -108,12 +117,12 @@ export function PayOrderPanel({
       {!tippingEnabled && <input type="hidden" name="tip" value="0" />}
 
       <Button type="submit" disabled={paying || !tipIsValid}>
-        {paying ? "Opening Stripe…" : `Pay ${format(total)}`}
+        {paying ? `Opening ${providerName}…` : `Pay ${format(total)}`}
       </Button>
 
       <p className="text-muted-foreground text-sm">
-        You&apos;ll be taken to a secure checkout page to pay (Stripe or Square,
-        depending on the restaurant). Your card details never reach this site.
+        You&apos;ll be taken to {providerName}&apos;s secure checkout page to
+        pay. Your payment details never reach this site.
       </p>
     </form>
   );

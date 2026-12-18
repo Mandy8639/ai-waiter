@@ -206,6 +206,7 @@ export default async function OrderHistoryPage({
           unpaidTotal={tab.unpaidTotal}
           currency={tab.currency}
           tippingEnabled={tab.tippingEnabled}
+          provider={tab.provider}
           pendingTip={tab.pendingTip}
           payAction={startTabCheckout.bind(null, restaurantSlug)}
         />

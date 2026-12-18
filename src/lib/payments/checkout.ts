@@ -9,6 +9,7 @@ import { parsePaymentError } from "./errors";
 import { parseTip } from "./tip";
 import { reportError } from "@/lib/observability/report";
 import { openSquareCheckout } from "@/lib/pos/square/checkout";
+import { openRazorpayCheckout } from "./razorpay/checkout";
 
 /**
  * Card payment for an order, via Stripe Checkout (hosted).
@@ -107,6 +108,22 @@ export async function startOrderCheckout(
     if ("error" in square) return { error: square.error };
     // Outside any try: redirect() signals by throwing.
     redirect(square.url);
+  }
+
+  // An Indian restaurant on its own Razorpay account (20261215090000):
+  // a Payment Link on that account, UPI first on Razorpay's hosted
+  // page. No platform fee on this path — the money settles straight to
+  // the restaurant's bank.
+  if (payment.provider === "razorpay") {
+    const razorpay = await openRazorpayCheckout({
+      supabase,
+      payment,
+      redirectUrl: `${await appOrigin()}/r/${restaurantSlug}/order/${orderId}?paid=1`,
+      scope: "payments.checkout.razorpay",
+    });
+    if ("error" in razorpay) return { error: razorpay.error };
+    // Outside any try: redirect() signals by throwing.
+    redirect(razorpay.url);
   }
 
   if (!isStripeConfigured()) {

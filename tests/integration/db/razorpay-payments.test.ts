@@ -172,6 +172,22 @@ describe("Razorpay payments", () => {
     expect(rows[0].can_take_card).toBe(true);
   });
 
+  it("names the provider in the public payment settings", async () => {
+    const f = await fullOrderFixture(db);
+    await acceptCard(f.restaurantId);
+    const settings = () =>
+      db.admin.query<{ provider: string }>(
+        "select provider from public.get_public_payment_settings($1);",
+        [f.restaurantId],
+      );
+    expect((await settings()).rows[0].provider).toBe("stripe");
+
+    const ownerId = await db.createAuthUser();
+    await addMember(db, f.restaurantId, ownerId, "owner");
+    await link(ownerId, f.restaurantId);
+    expect((await settings()).rows[0].provider).toBe("razorpay");
+  });
+
   it("starts an order payment with no Stripe account to be ready", async () => {
     const f = await fullOrderFixture(db);
     await razorpayRestaurant(f);

@@ -1388,7 +1388,11 @@ export interface Database {
       };
       get_public_payment_settings: {
         Args: { target_restaurant_id: string };
-        Returns: { can_take_card: boolean; tipping_enabled: boolean }[];
+        Returns: {
+          can_take_card: boolean;
+          tipping_enabled: boolean;
+          provider: string;
+        }[];
       };
       start_order_payment: {
         Args: {

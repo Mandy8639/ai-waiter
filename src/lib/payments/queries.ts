@@ -8,6 +8,8 @@ export interface OrderPaymentState {
   /** Whether a card could actually be charged right now. */
   canTakeCard: boolean;
   tippingEnabled: boolean;
+  /** Who would take the payment (stripe, square, razorpay) — the pay panel names it. */
+  provider: string;
   /** The settled payment, if this order has already been paid. The id is carried so the page can link to its receipt. */
   paid: {
     paymentId: string;
@@ -67,6 +69,7 @@ export async function getOrderPaymentState(
   return {
     canTakeCard: settings?.can_take_card ?? false,
     tippingEnabled: settings?.tipping_enabled ?? false,
+    provider: settings?.provider ?? "stripe",
     paid: settled
       ? {
           paymentId: settled.id,
