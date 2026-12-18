@@ -65,6 +65,7 @@ interface StartRow {
   total_amount: string;
   currency: string;
   stripe_account_id: string;
+  provider: string;
 }
 
 function startPayment(
@@ -117,6 +118,9 @@ describe("payments phase 2 — order_payments", () => {
       );
       expect(rows[0].currency).toBe(orderRows[0].currency);
       expect(rows[0].stripe_account_id).toMatch(/^acct_/);
+      // The provider is named, never inferred from the account id
+      // (20261214090000).
+      expect(rows[0].provider).toBe("stripe");
     });
 
     it("computes total_amount in the database, not in application code", async () => {

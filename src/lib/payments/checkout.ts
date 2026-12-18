@@ -44,6 +44,8 @@ interface StartPaymentRow {
   currency: string;
   /** NULL when the restaurant takes cards through Square. */
   stripe_account_id: string | null;
+  /** Who takes this payment, named by start_order_payment (20261214090000). */
+  provider: "stripe" | "square";
 }
 
 /** Absolute origin for Stripe's return URLs, derived from the live request. */
@@ -91,10 +93,11 @@ export async function startOrderCheckout(
     return { error: "Couldn't start this payment. Please try again." };
   }
 
-  // A NULL Stripe account means this restaurant takes cards through Square
-  // (start_order_payment, 20261110090000): same payment row, same price,
-  // Square's hosted checkout instead of Stripe's.
-  if (payment.stripe_account_id === null) {
+  // start_order_payment names the provider (20261214090000): same
+  // payment row, same price, Square's hosted checkout instead of
+  // Stripe's. It used to be inferred from a NULL Stripe account, which
+  // could not tell a third provider apart from Square.
+  if (payment.provider === "square") {
     const square = await openSquareCheckout({
       supabase,
       payment,
@@ -107,6 +110,15 @@ export async function startOrderCheckout(
   }
 
   if (!isStripeConfigured()) {
+    return { error: "Card payments aren't set up for this restaurant yet." };
+  }
+
+  // The provider is Stripe from here, and start_order_payment only
+  // returns a Stripe payment once the account passed its readiness
+  // check — so the account id is present. Name it rather than letting
+  // the Stripe call be the thing that finds out otherwise.
+  const stripeAccountId = payment.stripe_account_id;
+  if (!stripeAccountId) {
     return { error: "Card payments aren't set up for this restaurant yet." };
   }
 
@@ -195,7 +207,7 @@ export async function startOrderCheckout(
         // A direct charge on the restaurant's own account. Without this
         // the money would land on the platform account, which is exactly
         // the arrangement this design exists to avoid.
-        stripeAccount: payment.stripe_account_id,
+        stripeAccount: stripeAccountId,
         // Stripe-side deduplication: a double-submitted form reuses the
         // same session instead of opening a second one against the same
         // payment row.

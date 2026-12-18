@@ -43,6 +43,7 @@ interface TabRow {
   currency: string;
   stripe_account_id: string;
   order_count: number;
+  provider: string;
 }
 
 function startTab(db: TestDb, userId: string, tip = 0): Promise<TabRow[]> {
@@ -93,6 +94,7 @@ describe("paying a tab", () => {
     const tab = await startTab(db, f.customerUserId);
     expect(tab).toHaveLength(1);
     expect(tab[0].order_count).toBe(2);
+    expect(tab[0].provider).toBe("stripe");
 
     // One payment row, two coverage rows.
     const { rows: covered } = await db.admin.query<{ count: string }>(

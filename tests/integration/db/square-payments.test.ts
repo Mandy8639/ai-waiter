@@ -18,6 +18,7 @@ interface TabRow {
   currency: string;
   stripe_account_id: string | null;
   order_count: number;
+  provider: string;
 }
 
 describe("Square card payments", () => {
@@ -112,6 +113,9 @@ describe("Square card payments", () => {
     await squareRestaurant(f);
     const { rows } = await startTab(f.customerUserId, 2);
     expect(rows[0].stripe_account_id).toBeNull();
+    // …and the provider says so outright, instead of the caller having
+    // to read the NULL as "Square" (20261214090000).
+    expect(rows[0].provider).toBe("square");
     expect(rows[0].order_count).toBe(1);
     expect(Number(rows[0].tip_amount)).toBe(2);
     const { rows: order } = await db.admin.query<{ total: string }>(
