@@ -21,7 +21,7 @@ import { getStripe, isStripeConfigured } from "./stripe";
  * retrying a payment nothing can settle.
  */
 export async function refundDoubleCharge(
-  provider: "stripe" | "square",
+  provider: "stripe" | "square" | "razorpay",
   providerPaymentId: string,
 ): Promise<void> {
   // payment_conflicts is newer than database.types.ts.
@@ -56,11 +56,13 @@ export async function refundDoubleCharge(
             conflict.id,
             providerPaymentId,
           )
-        : await refundSquare(
-            conflict.restaurant_id,
-            conflict.id,
-            providerPaymentId,
-          );
+        : provider === "square"
+          ? await refundSquare(
+              conflict.restaurant_id,
+              conflict.id,
+              providerPaymentId,
+            )
+          : await refundRazorpay();
   } catch (error) {
     failure = error instanceof Error ? error.message : String(error);
     reportError(error, {
@@ -113,6 +115,22 @@ async function refundStripe(
     },
   );
   return refund.id;
+}
+
+/**
+ * Razorpay's automatic refund lands with the refunds step of the
+ * Razorpay build: its refund API takes no idempotency key, so the
+ * real call needs more ordering care than Stripe's or Square's. Until
+ * then this refuses, and the refusal is what gets recorded on the
+ * conflict — Settle up shows the restaurant "refund this yourself"
+ * with this message, which is the honest interim state. No Razorpay
+ * restaurant can take a payment before the connect panel ships, and
+ * the refunds step lands before it.
+ */
+async function refundRazorpay(): Promise<string> {
+  throw new Error(
+    "Automatic refunds aren't available for Razorpay yet — refund this payment in Razorpay's dashboard.",
+  );
 }
 
 async function refundSquare(

@@ -380,5 +380,84 @@ describe("Razorpay payments", () => {
       expect(await markFailed(again.linkId)).toBe(false);
       expect(payment.payment_id).not.toBe(again.payment.payment_id);
     });
+
+    describe("external refunds (20261217090000)", () => {
+      const recordExternal = (
+        razorpayPaymentId: string,
+        refundId: string,
+        minor: number,
+      ) =>
+        db.admin
+          .query<{ r: string }>(
+            "select public.record_external_razorpay_refund($1, $2, $3) as r;",
+            [razorpayPaymentId, refundId, minor],
+          )
+          .then((r) => r.rows[0].r);
+
+      async function settledPayment() {
+        const s = await pendingRazorpayPayment();
+        const payId = `pay_${crypto.randomUUID().replaceAll("-", "")}`;
+        expect(
+          await settle(s.linkId, payId, s.totalMinor, s.payment.currency),
+        ).toBe("settled");
+        return { ...s, payId };
+      }
+
+      it("records a dashboard refund against the settled payment, once", async () => {
+        const { payment, payId } = await settledPayment();
+        const refundId = `rfnd_${crypto.randomUUID().replaceAll("-", "")}`;
+        expect(await recordExternal(payId, refundId, 500)).toBe("recorded");
+        expect(await recordExternal(payId, refundId, 500)).toBe("already");
+
+        const { rows } = await db.admin.query<{
+          amount: string;
+          currency: string;
+          status: string;
+          reason: string;
+          refunded_at: string | null;
+        }>(
+          "select amount, currency, status, reason, refunded_at from public.payment_refunds where razorpay_refund_id = $1;",
+          [refundId],
+        );
+        expect(rows).toHaveLength(1);
+        expect(Number(rows[0].amount)).toBe(5);
+        expect(rows[0].currency).toBe(payment.currency);
+        expect(rows[0].status).toBe("succeeded");
+        expect(rows[0].reason).toMatch(/outside Tableside/);
+        expect(rows[0].refunded_at).not.toBeNull();
+      });
+
+      it("answers exceeds, and records nothing, when the refund is larger than the payment", async () => {
+        const { payId } = await settledPayment();
+        const refundId = `rfnd_${crypto.randomUUID().replaceAll("-", "")}`;
+        expect(await recordExternal(payId, refundId, 99999999)).toBe("exceeds");
+        const { rows } = await db.admin.query(
+          "select id from public.payment_refunds where razorpay_refund_id = $1;",
+          [refundId],
+        );
+        expect(rows).toHaveLength(0);
+      });
+
+      it("answers unknown for a payment Tableside never settled", async () => {
+        expect(
+          await recordExternal(
+            `pay_${crypto.randomUUID().replaceAll("-", "")}`,
+            `rfnd_${crypto.randomUUID().replaceAll("-", "")}`,
+            1000,
+          ),
+        ).toBe("unknown");
+      });
+
+      it("can't be called by a diner — the webhook records, nobody else", async () => {
+        const { f } = await settledPayment();
+        await expect(
+          db.asUser(f.customerUserId, (c) =>
+            c.query(
+              "select public.record_external_razorpay_refund('pay_x', 'rfnd_x', 100);",
+            ),
+          ),
+        ).rejects.toThrow(/permission denied/);
+      });
+    });
   });
 });
