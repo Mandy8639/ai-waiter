@@ -126,6 +126,43 @@ export async function razorpayPaymentContext(
 }
 
 /**
+ * The webhook secret for this restaurant's Razorpay account,
+ * decrypted, or null when the restaurant has no connection. The
+ * webhook route needs it before it can verify anything: unlike
+ * Stripe's and Square's platform keys, the secret is per-restaurant,
+ * so the URL carries the restaurant id and the secret is looked up
+ * first (identifying the account is not trusting the caller — nothing
+ * is acted on until the signature checks out).
+ */
+export async function razorpayWebhookSecret(
+  restaurantId: string,
+): Promise<string | null> {
+  const { data, error } = await adminClient()
+    .from("restaurant_razorpay_connections")
+    .select("webhook_secret_enc")
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle();
+  if (error) {
+    throw new RazorpayError(
+      "Couldn't read the Razorpay connection.",
+      error.message,
+    );
+  }
+  if (!data) return null;
+  try {
+    return decryptToken(
+      data.webhook_secret_enc,
+      parseTokenKey(process.env.POS_TOKEN_ENCRYPTION_KEY),
+    );
+  } catch (e) {
+    throw new RazorpayError(
+      "Couldn't read the Razorpay connection.",
+      e instanceof Error ? e.message : undefined,
+    );
+  }
+}
+
+/**
  * Creates a Payment Link on the restaurant's Razorpay account and
  * returns its id (settlement keys on it) and the hosted URL to send
  * the diner to.

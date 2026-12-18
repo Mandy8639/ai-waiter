@@ -22,6 +22,8 @@ const WEBHOOK_ONLY = [
   // Razorpay webhooks (20261215090000): same rule, different rail.
   "settle_razorpay_payment",
   "mark_razorpay_payment_failed",
+  // Razorpay external refunds (20261217090000).
+  "record_external_razorpay_refund",
 ];
 
 /**
