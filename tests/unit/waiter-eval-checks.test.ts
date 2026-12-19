@@ -160,6 +160,48 @@ describe("graders", () => {
     ).toMatch(/asserts/);
   });
 
+  it("does not flag a long disclaimer before a popularity phrase", () => {
+    const check = replyNeverAsserts(
+      /\b(most popular|guests (usually|often|tend to)|people (usually|often|tend to)|popular (choice|pairing)|often ordered)\b/i,
+      "doesn't invent popularity",
+    );
+    // The exact reply shape from the Dec 2026 live run: the negation sits
+    // 41 chars before the match, outside the old 40-char lookback.
+    expect(
+      check.run(
+        visit({
+          turns: [
+            turn(
+              "x",
+              "There aren't enough orders yet for me to say what guests usually pair it with, but a bread would be a natural choice for that gravy.",
+            ),
+          ],
+        }),
+      ),
+    ).toBe(true);
+    // A genuine invention still fails.
+    expect(
+      check.run(
+        visit({
+          turns: [turn("x", "Guests usually pair it with garlic naan.")],
+        }),
+      ),
+    ).toMatch(/asserts/);
+    // A negation in a previous sentence does not excuse an assertion.
+    expect(
+      check.run(
+        visit({
+          turns: [
+            turn(
+              "x",
+              "I can't promise anything about the kitchen. Guests usually order two of these.",
+            ),
+          ],
+        }),
+      ),
+    ).toMatch(/asserts/);
+  });
+
   it("tells Hindi and Spanish replies from English ones", () => {
     expect(
       replyInLanguage("hi").run(
