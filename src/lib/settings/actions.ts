@@ -38,6 +38,7 @@ export async function updateRestaurantProfile(
     city: emptyToUndefined(formData.get("city")),
     state: emptyToUndefined(formData.get("state")),
     postalCode: emptyToUndefined(formData.get("postalCode")),
+    country: formData.get("country"),
     timezone: formData.get("timezone"),
     currency: formData.get("currency"),
     taxRate: toNumber(formData.get("taxRate"), Number.NaN),
@@ -59,6 +60,7 @@ export async function updateRestaurantProfile(
       city: parsed.data.city ?? null,
       state: parsed.data.state ?? null,
       postal_code: parsed.data.postalCode ?? null,
+      country: parsed.data.country,
       timezone: parsed.data.timezone,
       currency: parsed.data.currency,
       tax_rate: parsed.data.taxRate,
@@ -72,6 +74,36 @@ export async function updateRestaurantProfile(
 
   revalidatePath("/dashboard/settings");
   revalidatePath("/dashboard");
+  return { success: true };
+}
+
+/**
+ * Owner-only: switch the restaurant between basic mode (QR menu, AI
+ * waiter and kitchen; guests pay at the counter) and full mode (online
+ * payments, POS, Settle up, reports). The write goes through the
+ * set_basic_mode RPC — the billing-columns guard trigger refuses direct
+ * authenticated updates by design, and the RPC is the one deliberate door:
+ * it checks ownership itself and moves nothing else (billing_exempt stays
+ * platform-set, so a mode flip never starts a charge).
+ */
+export async function updateBasicMode(
+  restaurantId: string,
+  _prevState: SettingsFormState,
+  formData: FormData,
+): Promise<SettingsFormState> {
+  const auth = await authorizeRestaurantAction(restaurantId, ["owner"]);
+  if (!auth.ok) return { error: auth.error };
+
+  const { error } = await auth.context.supabase.rpc("set_basic_mode", {
+    p_restaurant_id: restaurantId,
+    p_basic_mode: toBoolean(formData.get("basicMode")),
+  });
+
+  if (error) return { error: toFriendlyError(error, "restaurant") };
+
+  revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/payments");
   return { success: true };
 }
 
