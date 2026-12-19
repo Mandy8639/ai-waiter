@@ -16,6 +16,7 @@ export function PaymentSettingsForm({
   defaultValues,
   chargesEnabled,
   paysThroughSquare = false,
+  paysThroughRazorpay = false,
 }: {
   action: (
     prevState: PaymentActionState,
@@ -31,6 +32,8 @@ export function PaymentSettingsForm({
   chargesEnabled: boolean;
   /** Card payments go through Square (Settings → Point of sale), not Stripe. */
   paysThroughSquare?: boolean;
+  /** UPI and card payments go through the restaurant's Razorpay account, not Stripe. */
+  paysThroughRazorpay?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
 
@@ -91,6 +94,12 @@ export function PaymentSettingsForm({
         {paysThroughSquare && (
           <p className="text-muted-foreground -mt-1 text-sm">
             Card payments go through Square (Settings → Point of sale), so no
+            Stripe account is needed.
+          </p>
+        )}
+        {paysThroughRazorpay && (
+          <p className="text-muted-foreground -mt-1 text-sm">
+            UPI and card payments go through Razorpay (connected above), so no
             Stripe account is needed.
           </p>
         )}

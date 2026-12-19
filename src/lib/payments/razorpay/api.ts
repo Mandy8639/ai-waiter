@@ -28,10 +28,13 @@ const RAZORPAY_API_BASE = "https://api.razorpay.com/v1";
 
 export class RazorpayError extends Error {
   readonly detail?: string;
-  constructor(message: string, detail?: string) {
+  /** HTTP status when Razorpay answered and refused; undefined when it couldn't be reached at all. The connect panel's probe classifies on this (connect-core.ts). */
+  readonly status?: number;
+  constructor(message: string, detail?: string, status?: number) {
     super(message);
     this.name = "RazorpayError";
     this.detail = detail;
+    this.status = status;
   }
 }
 
@@ -120,9 +123,23 @@ async function razorpayFetch(
     throw new RazorpayError(
       "Razorpay refused that request.",
       typeof description === "string" ? description : `HTTP ${response.status}`,
+      response.status,
     );
   }
   return body;
+}
+
+/**
+ * The connect panel's key check: one harmless authenticated read.
+ * Resolves when Razorpay accepts the keys; throws a RazorpayError
+ * carrying the HTTP status when it doesn't (401/403 = the keys
+ * themselves), or one with no status when Razorpay can't be reached —
+ * connect-core.ts classifies the difference.
+ */
+export async function probeRazorpayKeys(
+  creds: RazorpayCredentials,
+): Promise<void> {
+  await razorpayFetch(creds, "/payment_links?count=1");
 }
 
 export interface RazorpayPaymentContext {

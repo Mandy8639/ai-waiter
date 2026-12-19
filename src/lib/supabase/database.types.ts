@@ -1461,6 +1461,32 @@ export interface Database {
           razorpay_payment_id: string;
         }[];
       };
+      get_razorpay_connection: {
+        Args: { p_restaurant_id: string };
+        Returns: {
+          key_id: string;
+          key_mode: string;
+          created_at: string;
+          updated_at: string;
+        }[];
+      };
+      link_restaurant_razorpay_account: {
+        Args: {
+          p_restaurant_id: string;
+          p_key_id: string;
+          p_key_secret_enc: string;
+          p_webhook_secret_enc: string;
+        };
+        Returns: {
+          key_id: string;
+          created_at: string;
+          updated_at: string;
+        }[];
+      };
+      unlink_restaurant_razorpay_account: {
+        Args: { p_restaurant_id: string };
+        Returns: boolean;
+      };
       attach_refund_razorpay_id: {
         Args: {
           p_refund_id: string;

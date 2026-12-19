@@ -16,6 +16,8 @@ const PAYMENT_MESSAGES: Record<string, string> = {
   PAYMENT_ACCOUNT_INVALID_ID: "That doesn't look like a Stripe account.",
   PAYMENT_ACCOUNT_NOT_FOUND:
     "This restaurant doesn't have a Stripe account connected yet.",
+  // Razorpay connect (20261215090000), staff-facing.
+  RAZORPAY_KEYS_INVALID: "Those Razorpay keys don't look complete.",
 
   // Phase 2 — raised by start_order_payment()/attach_payment_checkout_session().
   // Worded for a diner at a table, not for an operator: they can act on
