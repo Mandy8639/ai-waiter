@@ -31,6 +31,16 @@ const covers = (
 ): TabCoverageInput => ({ orderId, status, tipAmount });
 
 describe("deriveTab", () => {
+  it("uses the fallback currency for an empty tab", () => {
+    // No live orders means no order row to take the currency from; the
+    // empty tab used to claim "USD" whatever the restaurant was.
+    expect(deriveTab([], []).currency).toBe("USD");
+    expect(deriveTab([], [], "INR").currency).toBe("INR");
+    expect(
+      deriveTab([order("1", { status: "cancelled" })], [], "INR").currency,
+    ).toBe("INR");
+  });
+
   it("owes every order when nothing has been paid", () => {
     const tab = deriveTab([order("1"), order("2")], []);
     expect(tab.unpaidCount).toBe(2);

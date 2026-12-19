@@ -111,11 +111,18 @@ export async function paySplitInPerson(
       ok: false,
       error: "Record either cash or a card-machine payment.",
     };
-  const parsedTip = parseTip(tip);
-  if (!parsedTip.ok) return { ok: false, error: parsedTip.message };
-
   const auth = await authorized(restaurantId);
   if (!auth.ok) return { ok: false, error: auth.error };
+
+  // The tip cap depends on the currency (see tip.ts); the split's
+  // orders carry the restaurant's.
+  const { data: restaurant } = await auth.supabase
+    .from("restaurants")
+    .select("currency")
+    .eq("id", restaurantId)
+    .maybeSingle();
+  const parsedTip = parseTip(tip, restaurant?.currency ?? "USD");
+  if (!parsedTip.ok) return { ok: false, error: parsedTip.message };
   const { data, error } = await auth.rpc("pay_split_in_person", {
     p_split_id: splitId,
     p_unit_ids: units.data,

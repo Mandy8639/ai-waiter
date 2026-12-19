@@ -7,7 +7,7 @@ import { PayTabPanel } from "@/components/customer/pay-tab-panel";
 import { getPublicRestaurantBySlug } from "@/lib/customer/restaurant";
 import { getActiveCustomerSession } from "@/lib/customer/session";
 import { getOrdersForSession } from "@/lib/orders/queries";
-import { formatMoney } from "@/lib/orders/format";
+import { formatMoney, localeForCurrency } from "@/lib/orders/format";
 import { CUSTOMER_STATUS_LABELS as STATUS_LABELS } from "@/lib/orders/status";
 import { getTabPaymentState } from "@/lib/payments/tab-queries";
 import { startTabCheckout } from "@/lib/payments/tab-checkout";
@@ -175,7 +175,9 @@ export default async function OrderHistoryPage({
               <div className="flex flex-col gap-0.5">
                 <span className="font-medium">Order #{order.orderNumber}</span>
                 <span className="text-muted-foreground text-xs">
-                  {new Date(order.createdAt).toLocaleString()}
+                  {new Date(order.createdAt).toLocaleString(
+                    localeForCurrency(order.currency),
+                  )}
                 </span>
               </div>
               <div className="flex flex-col items-end gap-0.5">

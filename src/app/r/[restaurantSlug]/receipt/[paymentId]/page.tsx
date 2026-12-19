@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { getPublicRestaurantBySlug } from "@/lib/customer/restaurant";
 import { createClient } from "@/lib/supabase/server";
-import { formatMoney } from "@/lib/orders/format";
+import { formatMoney, localeForCurrency } from "@/lib/orders/format";
 import { getReceipt } from "@/lib/payments/receipt";
 import { paymentMethodLabel } from "@/lib/payments/method";
 import {
@@ -79,8 +79,11 @@ export default async function ReceiptPage({
   const timezone = row?.timezone ?? "UTC";
 
   const money = (value: number) => formatMoney(value, receipt.currency);
+  // The receipt's date follows the payment's currency (INR reads
+  // day-first, en-IN), not the viewer's locale.
+  const dateLocale = localeForCurrency(receipt.currency) ?? "en-US";
   const when = receipt.paidAt
-    ? formatReservationTime(receipt.paidAt, timezone)
+    ? formatReservationTime(receipt.paidAt, timezone, dateLocale)
     : null;
 
   return (
@@ -115,7 +118,7 @@ export default async function ReceiptPage({
           <p className="text-muted-foreground">
             It was recorded in error and cancelled
             {receipt.reversedAt
-              ? ` on ${formatReservationTime(receipt.reversedAt, timezone)}`
+              ? ` on ${formatReservationTime(receipt.reversedAt, timezone, dateLocale)}`
               : ""}
             . No money was taken.
           </p>

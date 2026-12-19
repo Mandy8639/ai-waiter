@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTip, TIP_MAX } from "@/lib/payments/tip";
+import { parseTip, TIP_MAX, tipMaxFor } from "@/lib/payments/tip";
 
 // A tip is the only figure a diner types that lands on a card charge, so
 // these lean on the ways free text goes wrong rather than the happy path.
@@ -51,6 +51,26 @@ describe("parseTip", () => {
   it("caps the tip", () => {
     expect(parseTip(String(TIP_MAX))).toEqual({ ok: true, value: TIP_MAX });
     expect(parseTip(String(TIP_MAX + 1))).toMatchObject({ ok: false });
+  });
+
+  it("scales the cap with the currency", () => {
+    // The cap used to be the dollar figure for everyone: a ₹500 ceiling
+    // in India and a ¥500 one in Japan. INR tips past 500 must pass —
+    // a large group bill legitimately tips more — while the typo guard
+    // still bites in each currency.
+    expect(tipMaxFor("USD")).toBe(TIP_MAX);
+    expect(tipMaxFor("INR")).toBe(10_000);
+    expect(tipMaxFor("JPY")).toBe(50_000);
+    expect(tipMaxFor("inr")).toBe(10_000);
+
+    expect(parseTip("750", "INR")).toEqual({ ok: true, value: 750 });
+    expect(parseTip("10000", "INR")).toEqual({ ok: true, value: 10000 });
+    expect(parseTip("10001", "INR")).toMatchObject({ ok: false });
+    expect(parseTip("10001", "INR")).toMatchObject({
+      message: "Tip must be between 0 and 10000.",
+    });
+    // And the dollar behaviour is unchanged when no currency is given.
+    expect(parseTip("750")).toMatchObject({ ok: false });
   });
 
   it("accepts a number as readily as its string form", () => {

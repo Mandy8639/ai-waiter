@@ -117,11 +117,12 @@ export function zonedWallClockToUtc(
 export function formatReservationTime(
   isoString: string,
   timeZone: string,
+  locale: string = "en-US",
 ): string {
   const instant = new Date(isoString);
   if (Number.isNaN(instant.getTime())) return "—";
 
-  return instant.toLocaleString("en-US", {
+  return instant.toLocaleString(locale, {
     timeZone: resolveTimeZone(timeZone),
     weekday: "short",
     month: "short",

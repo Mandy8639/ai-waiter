@@ -61,10 +61,17 @@ async function recordInPersonPayment(
   const orderIds = parseOrderIds(formData.getAll("orderIds"));
   if (!orderIds.ok) return { error: orderIds.message };
 
-  const tip = parseTip(formData.get("tip"));
-  if (!tip.ok) return { error: tip.message };
-
   const supabase = await createClient();
+
+  // The tip cap depends on the currency (see tip.ts); the orders being
+  // paid carry it. A miss falls back to the dollar cap.
+  const { data: firstOrder } = await supabase
+    .from("orders")
+    .select("currency")
+    .eq("id", orderIds.value[0])
+    .maybeSingle();
+  const tip = parseTip(formData.get("tip"), firstOrder?.currency ?? "USD");
+  if (!tip.ok) return { error: tip.message };
 
   const { data, error } = await supabase.rpc("record_in_person_payment", {
     p_order_ids: orderIds.value,
