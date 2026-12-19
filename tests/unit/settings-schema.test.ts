@@ -11,10 +11,26 @@ describe("restaurantProfileSchema", () => {
     currency: "USD",
     taxRate: 0.0825,
     serviceCharge: 0,
+    gstInclusive: false,
   };
 
   it("accepts valid profile data", () => {
     expect(restaurantProfileSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it("accepts a well-formed GSTIN and normalises it to upper case", () => {
+    const parsed = restaurantProfileSchema.safeParse({
+      ...valid,
+      gstin: "27abcde1234f1z5",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.gstin).toBe("27ABCDE1234F1Z5");
+  });
+
+  it("rejects a malformed GSTIN", () => {
+    expect(
+      restaurantProfileSchema.safeParse({ ...valid, gstin: "12345" }).success,
+    ).toBe(false);
   });
 
   it("rejects a tax rate above 1", () => {

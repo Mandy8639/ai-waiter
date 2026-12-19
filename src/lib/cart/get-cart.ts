@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPublicMenus } from "@/lib/menus/queries";
 import { onNowFilter } from "@/lib/menus/core";
 import { pickRewardDiscount, type RewardOffer } from "@/lib/guests/reward-core";
+import { gstSplit, taxForSubtotal } from "@/lib/orders/gst";
 
 export interface CartLineModifier {
   id: string;
@@ -49,6 +50,10 @@ export interface CartSummary {
   hasUnavailableItems: boolean;
   /** Display-only: submit_order() re-prices the reward authoritatively. */
   reward: CartReward | null;
+  /** True when the restaurant prices GST-inclusive: the tax is inside the subtotal, not added to it (orders/gst.ts). */
+  taxInclusive: boolean;
+  /** The CGST/SGST halves of taxAmount for an Indian restaurant, else null. */
+  gstSplit: { cgst: number; sgst: number } | null;
 }
 
 /** Lightweight count for the persistent cart badge — avoids the full joined read on every page. */
@@ -98,16 +103,20 @@ export async function getCart(
     total: 0,
     hasUnavailableItems: false,
     reward: null,
+    taxInclusive: false,
+    gstSplit: null,
   };
 
   const { data: restaurant } = await supabase
     .from("restaurants")
-    .select("tax_rate")
+    .select("tax_rate, country, gst_inclusive")
     .eq("id", restaurantId)
     .maybeSingle();
   const taxRate = restaurant ? Number(restaurant.tax_rate) : 0;
+  const taxInclusive = restaurant?.gst_inclusive ?? false;
+  const isIndia = restaurant?.country === "IN";
 
-  if (!cart) return { ...empty, taxRate };
+  if (!cart) return { ...empty, taxRate, taxInclusive };
 
   const { data: items } = await supabase
     .from("cart_items")
@@ -117,7 +126,7 @@ export async function getCart(
     .eq("cart_id", cart.id)
     .order("created_at", { ascending: true });
 
-  if (!items || items.length === 0) return { ...empty, taxRate };
+  if (!items || items.length === 0) return { ...empty, taxRate, taxInclusive };
 
   const menuInfo = await getLineMenuInfo(
     restaurantId,
@@ -172,8 +181,9 @@ export async function getCart(
   });
 
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
-  const taxAmount = subtotal * taxRate;
-  const total = subtotal + taxAmount;
+  // Mirrors submit_order(): exclusive tax rounds and adds on top;
+  // GST-inclusive tax is extracted and the total stays the subtotal.
+  const { taxAmount, total } = taxForSubtotal(subtotal, taxRate, taxInclusive);
   const hasUnavailableItems = lines.some((line) => !line.stillAvailable);
 
   // Growth Suite A2: a welcome code riding on this cart, priced with
@@ -191,6 +201,8 @@ export async function getCart(
     total,
     hasUnavailableItems,
     reward,
+    taxInclusive,
+    gstSplit: isIndia && taxAmount > 0 ? gstSplit(taxAmount) : null,
   };
 }
 

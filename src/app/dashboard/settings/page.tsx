@@ -57,7 +57,7 @@ export default async function SettingsPage() {
     supabase
       .from("restaurants")
       .select(
-        "name, description, phone, address, city, state, postal_code, timezone, currency, tax_rate, service_charge",
+        "name, description, phone, address, city, state, postal_code, country, timezone, currency, tax_rate, service_charge, gstin, gst_inclusive",
       )
       .eq("id", restaurant.id)
       .single(),
@@ -169,6 +169,9 @@ export default async function SettingsPage() {
                 currency: profile.currency,
                 taxRate: Number(profile.tax_rate),
                 serviceCharge: Number(profile.service_charge),
+                country: profile.country,
+                gstin: profile.gstin,
+                gstInclusive: profile.gst_inclusive,
               }}
               disabled={!canManage}
             />

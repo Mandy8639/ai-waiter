@@ -4,6 +4,7 @@ import {
   AI_TONES,
   tidyAiInstructions,
 } from "@/lib/ai/persona";
+import { GSTIN_PATTERN } from "@/lib/orders/gst";
 
 export const restaurantProfileSchema = z.object({
   name: z.string().trim().min(1, "Name is required.").max(200),
@@ -28,6 +29,15 @@ export const restaurantProfileSchema = z.object({
     .number("Enter a service charge.")
     .min(0, "Must be 0% or more.")
     .max(1, "Must be 100% or less."),
+  // India GST (20261219090000): the GSTIN is format-checked here and
+  // again by the database constraint; empty clears it.
+  gstin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(GSTIN_PATTERN, "Enter a valid 15-character GSTIN.")
+    .optional(),
+  gstInclusive: z.boolean(),
 });
 
 export type RestaurantProfileInput = z.infer<typeof restaurantProfileSchema>;

@@ -42,6 +42,8 @@ export async function updateRestaurantProfile(
     currency: formData.get("currency"),
     taxRate: toNumber(formData.get("taxRate"), Number.NaN),
     serviceCharge: toNumber(formData.get("serviceCharge"), Number.NaN),
+    gstin: emptyToUndefined(formData.get("gstin")),
+    gstInclusive: toBoolean(formData.get("gstInclusive")),
   });
 
   if (!parsed.success)
@@ -61,6 +63,8 @@ export async function updateRestaurantProfile(
       currency: parsed.data.currency,
       tax_rate: parsed.data.taxRate,
       service_charge: parsed.data.serviceCharge,
+      gstin: parsed.data.gstin ?? null,
+      gst_inclusive: parsed.data.gstInclusive,
     })
     .eq("id", restaurantId);
 
