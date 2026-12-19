@@ -25,36 +25,42 @@ export default async function EditMenuItemPage({
 
   // The dietary claim columns postdate database.types.ts; asserted against
   // the migration, like every other select that mentions them.
-  const [{ data: item }, { data: categories }] = await Promise.all([
-    (
-      supabase.from("menu_items") as unknown as {
-        select: (columns: string) => {
-          eq: (
-            c: string,
-            v: string,
-          ) => {
+  const [{ data: item }, { data: categories }, { data: restaurantRow }] =
+    await Promise.all([
+      (
+        supabase.from("menu_items") as unknown as {
+          select: (columns: string) => {
             eq: (
               c: string,
               v: string,
             ) => {
-              maybeSingle: () => Promise<{ data: MenuItemEditRow | null }>;
+              eq: (
+                c: string,
+                v: string,
+              ) => {
+                maybeSingle: () => Promise<{ data: MenuItemEditRow | null }>;
+              };
             };
           };
-        };
-      }
-    )
-      .select(
-        "id, name, slug, category_id, description, price, image_url, is_available, is_vegetarian, is_vegan, is_spicy, is_halal, is_kosher, spice_level, contains_nuts, contains_dairy, contains_gluten, preparation_time, portion_note, display_order",
+        }
       )
-      .eq("id", id)
-      .eq("restaurant_id", restaurant.id)
-      .maybeSingle(),
-    supabase
-      .from("categories")
-      .select("id, name")
-      .eq("restaurant_id", restaurant.id)
-      .order("display_order"),
-  ]);
+        .select(
+          "id, name, slug, category_id, description, price, image_url, is_available, is_vegetarian, is_vegan, is_spicy, is_halal, is_kosher, spice_level, contains_nuts, contains_dairy, contains_gluten, preparation_time, portion_note, display_order",
+        )
+        .eq("id", id)
+        .eq("restaurant_id", restaurant.id)
+        .maybeSingle(),
+      supabase
+        .from("categories")
+        .select("id, name")
+        .eq("restaurant_id", restaurant.id)
+        .order("display_order"),
+      supabase
+        .from("restaurants")
+        .select("currency")
+        .eq("id", restaurant.id)
+        .maybeSingle(),
+    ]);
 
   if (!item) {
     notFound();
@@ -122,6 +128,7 @@ export default async function EditMenuItemPage({
             }}
             submitLabel="Save changes"
             pendingLabel="Saving…"
+            currency={restaurantRow?.currency ?? "USD"}
           />
         </CardContent>
       </Card>

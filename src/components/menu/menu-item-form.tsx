@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/dashboard/form-field";
 import { NativeSelect } from "@/components/dashboard/native-select";
 import { spiceLevels } from "@/lib/menu/schema";
+import { currencySymbol } from "@/lib/orders/format";
 import type { MenuItemFormState } from "@/lib/menu/actions";
 
 const initialState: MenuItemFormState = {};
@@ -68,6 +69,7 @@ export function MenuItemForm({
   defaultValues,
   submitLabel,
   pendingLabel,
+  currency = "USD",
 }: {
   action: (
     prevState: MenuItemFormState,
@@ -77,6 +79,8 @@ export function MenuItemForm({
   defaultValues?: MenuItemFormValues;
   submitLabel: string;
   pendingLabel: string;
+  /** The restaurant's currency — the price label names its symbol. */
+  currency?: string;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
   const errors = state.fieldErrors ?? {};
@@ -145,7 +149,11 @@ export function MenuItemForm({
       </FormField>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <FormField id="price" label="Price ($)" errors={errors.price}>
+        <FormField
+          id="price"
+          label={`Price (${currencySymbol(currency)})`}
+          errors={errors.price}
+        >
           <Input
             id="price"
             name="price"

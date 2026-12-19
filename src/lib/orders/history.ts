@@ -2,6 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { rangeBounds } from "@/lib/reports/range";
+import { getOrderPaidStates } from "@/lib/payments/paid-state";
 import {
   HISTORY_PAGE_SIZE,
   escapeLikePattern,
@@ -44,6 +45,9 @@ export interface HistoryOrder {
   tableLabel: string;
   itemSummary: string;
   itemCount: number;
+  /** Whether a settled payment covers this order, and how it paid (payments/paid-state.ts). */
+  paid: boolean;
+  paymentMethod: string | null;
 }
 
 export interface HistoryPage {
@@ -119,7 +123,7 @@ export async function getOrderHistory(
   // Items are fetched for every candidate order in one go (the same
   // N+1-avoiding shape as the kitchen board), because the list shows what
   // was ordered — a history of numbers alone answers nothing.
-  const [{ data: items }, { data: tables }] = await Promise.all([
+  const [{ data: items }, { data: tables }, paidStates] = await Promise.all([
     orderIds.length
       ? supabase
           .from("order_items")
@@ -133,6 +137,7 @@ export async function getOrderHistory(
           .select("id, table_number, display_name")
           .in("id", [...new Set(orders.map((o) => o.table_id))])
       : Promise.resolve({ data: [] as TableRow[] }),
+    getOrderPaidStates(supabase, orderIds),
   ]);
 
   const itemsByOrder = new Map<string, OrderItemRow[]>();
@@ -167,6 +172,8 @@ export async function getOrderHistory(
           )
           .join(", "),
         itemCount: orderItems.reduce((sum, i) => sum + i.quantity, 0),
+        paid: paidStates.get(o.id)?.paid ?? false,
+        paymentMethod: paidStates.get(o.id)?.method ?? null,
       };
     }),
   };

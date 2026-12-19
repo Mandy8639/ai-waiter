@@ -13,6 +13,7 @@ import {
 } from "@/lib/orders/history-filters";
 import { STATUS_LABELS, type OrderStatus } from "@/lib/orders/status";
 import { formatMoney } from "@/lib/orders/format";
+import { paymentMethodLabel } from "@/lib/payments/method";
 import { formatReservationTime } from "@/lib/reservations/timezone";
 import { OrderSearchForm } from "@/components/orders/order-search-form";
 
@@ -143,6 +144,14 @@ export default async function OrdersPage({
                       {STATUS_LABELS[order.status as OrderStatus] ??
                         order.status}
                     </Badge>
+                    {order.paid && (
+                      <Badge variant="secondary">
+                        Paid
+                        {order.paymentMethod
+                          ? ` · ${paymentMethodLabel(order.paymentMethod)}`
+                          : ""}
+                      </Badge>
+                    )}
                     <span className="text-muted-foreground text-sm">
                       {order.tableLabel}
                     </span>

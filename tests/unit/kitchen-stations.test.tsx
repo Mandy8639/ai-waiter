@@ -55,6 +55,8 @@ function order(
     ticketGroups: [],
     mergedWithOrderIds: [],
     stationsDone: [],
+    paid: false,
+    paymentMethod: null,
     pickup: null,
     ...over,
   };

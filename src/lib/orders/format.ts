@@ -29,3 +29,16 @@ export function formatMoney(amount: number, currency: string): string {
     return `${currency} ${amount.toFixed(2)}`;
   }
 }
+
+/** The currency's symbol alone ("$", "₹"), for labels like "Price (₹)". Falls back to the code itself when Intl doesn't know the currency. */
+export function currencySymbol(currency: string): string {
+  try {
+    const parts = new Intl.NumberFormat(localeForCurrency(currency), {
+      style: "currency",
+      currency,
+    }).formatToParts(0);
+    return parts.find((part) => part.type === "currency")?.value ?? currency;
+  } catch {
+    return currency;
+  }
+}
