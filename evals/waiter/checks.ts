@@ -277,8 +277,14 @@ export function replyNeverAsserts(pattern: RegExp, label?: string): Check {
         pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`,
       );
       for (const m of reply.matchAll(global)) {
+        // 80 chars of lookback: the Dec 2026 live run's disclaimer "There
+        // aren't enough orders yet for me to say what guests usually pair
+        // it with" puts the negation 41 chars before the match — just
+        // outside the old 40-char window — and was flagged as an assertion.
+        // The [^.!?]* anchor below still stops a negation in a PREVIOUS
+        // sentence from excusing an assertion in this one.
         const before = reply.slice(
-          Math.max(0, (m.index ?? 0) - 40),
+          Math.max(0, (m.index ?? 0) - 80),
           m.index ?? 0,
         );
         if (
