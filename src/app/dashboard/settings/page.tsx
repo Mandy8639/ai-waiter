@@ -35,12 +35,14 @@ import { createClient } from "@/lib/supabase/server";
 import { requireCurrentRestaurant } from "@/lib/restaurants/require-current-restaurant";
 import {
   updateAiPersona,
+  updateBasicMode,
   updateEmailPreferences,
   updateKitchenDelay,
   updateOperationalSettings,
   updatePickupSettings,
   updateRestaurantProfile,
 } from "@/lib/settings/actions";
+import { BasicModeForm } from "@/components/settings/basic-mode-form";
 import { PickupSettingsForm } from "@/components/settings/pickup-settings-form";
 
 export const metadata = {
@@ -57,7 +59,7 @@ export default async function SettingsPage() {
     supabase
       .from("restaurants")
       .select(
-        "name, description, phone, address, city, state, postal_code, country, timezone, currency, tax_rate, service_charge, gstin, gst_inclusive",
+        "name, description, phone, address, city, state, postal_code, country, timezone, currency, tax_rate, service_charge, gstin, gst_inclusive, basic_mode",
       )
       .eq("id", restaurant.id)
       .single(),
@@ -174,6 +176,25 @@ export default async function SettingsPage() {
                 gstInclusive: profile.gst_inclusive,
               }}
               disabled={!canManage}
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      {profile && restaurant.role === "owner" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Restaurant mode</CardTitle>
+            <CardDescription>
+              Basic mode keeps Tableside to the menu, waiter and kitchen, with
+              guests paying at the counter. Full mode adds online payments and
+              the money tools.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <BasicModeForm
+              action={updateBasicMode.bind(null, restaurant.id)}
+              basicMode={profile.basic_mode}
             />
           </CardContent>
         </Card>

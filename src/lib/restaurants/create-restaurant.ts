@@ -35,6 +35,15 @@ export const createRestaurantInputSchema = z.object({
     .toUpperCase()
     .regex(/^[A-Z]{3}$/, 'currency must be a 3-letter code (e.g. "USD")')
     .optional(),
+  // ISO alpha-2; decides payment providers and tax handling (Razorpay and
+  // the GST fields are India-only). Optional: NULL keeps the column unset,
+  // as restaurants created before the field existed are.
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, 'country must be a 2-letter code (e.g. "IN")')
+    .optional(),
 });
 
 export type CreateRestaurantInput = z.input<typeof createRestaurantInputSchema>;
@@ -52,6 +61,7 @@ export async function createRestaurant(
     p_description: parsed.description ?? null,
     p_timezone: parsed.timezone ?? null,
     p_currency: parsed.currency ?? null,
+    p_country: parsed.country ?? null,
   });
 
   if (error) {

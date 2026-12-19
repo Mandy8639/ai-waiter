@@ -9,6 +9,7 @@ describe("restaurantProfileSchema", () => {
     name: "Nashta",
     timezone: "America/New_York",
     currency: "USD",
+    country: "US",
     taxRate: 0.0825,
     serviceCharge: 0,
     gstInclusive: false,
@@ -16,6 +17,21 @@ describe("restaurantProfileSchema", () => {
 
   it("accepts valid profile data", () => {
     expect(restaurantProfileSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it("normalises country to upper case and rejects a malformed one", () => {
+    const parsed = restaurantProfileSchema.safeParse({
+      ...valid,
+      country: "in",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.country).toBe("IN");
+    expect(
+      restaurantProfileSchema.safeParse({ ...valid, country: "IND" }).success,
+    ).toBe(false);
+    expect(
+      restaurantProfileSchema.safeParse({ ...valid, country: "" }).success,
+    ).toBe(false);
   });
 
   it("accepts a well-formed GSTIN and normalises it to upper case", () => {

@@ -10,6 +10,8 @@ import {
   createRestaurantAction,
   type OnboardingFormState,
 } from "@/lib/restaurants/onboarding-actions";
+import { COUNTRIES, DEFAULT_COUNTRY } from "@/lib/restaurants/countries";
+import { NativeSelect } from "@/components/dashboard/native-select";
 import { slugify } from "@/lib/restaurants/slug-core";
 
 const initialState: OnboardingFormState = {};
@@ -237,6 +239,27 @@ export function OnboardingForm() {
             onChange={set("postalCode")}
             disabled={isPending}
           />
+        </Field>
+        <Field
+          id="country"
+          name="country"
+          label="Country"
+          errors={errors.country}
+          hint="Decides which payment providers and tax rules your restaurant gets."
+        >
+          <NativeSelect
+            id="country"
+            name="country"
+            value={value("country") || DEFAULT_COUNTRY}
+            onChange={set("country")}
+            disabled={isPending}
+          >
+            {COUNTRIES.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </NativeSelect>
         </Field>
       </div>
 

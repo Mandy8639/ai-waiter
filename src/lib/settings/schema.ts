@@ -14,6 +14,14 @@ export const restaurantProfileSchema = z.object({
   city: z.string().trim().max(100).optional(),
   state: z.string().trim().max(100).optional(),
   postalCode: z.string().trim().max(20).optional(),
+  // ISO alpha-2. The form always supplies it (defaulting to the US for
+  // restaurants created before the field existed); it decides payment
+  // providers and tax handling — Razorpay and the GST fields are IN-only.
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, 'Country must be a 2-letter code (e.g. "IN").'),
   timezone: z.string().trim().min(1, "Timezone is required.").max(100),
   currency: z
     .string()

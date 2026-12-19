@@ -44,6 +44,7 @@ export interface Database {
           service_charge: number;
           gstin: string | null;
           gst_inclusive: boolean;
+          basic_mode: boolean;
           is_active: boolean;
           created_at: string;
           updated_at: string;
@@ -67,6 +68,7 @@ export interface Database {
           service_charge?: number;
           gstin?: string | null;
           gst_inclusive?: boolean;
+          basic_mode?: boolean;
           is_active?: boolean;
           created_at?: string;
           updated_at?: string;
@@ -1188,8 +1190,16 @@ export interface Database {
           p_description?: string | null;
           p_timezone?: string | null;
           p_currency?: string | null;
+          p_country?: string | null;
         };
         Returns: Database["public"]["Tables"]["restaurants"]["Row"];
+      };
+      set_basic_mode: {
+        Args: {
+          p_restaurant_id: string;
+          p_basic_mode: boolean;
+        };
+        Returns: undefined;
       };
       current_restaurant_role: {
         Args: { target_restaurant_id: string };

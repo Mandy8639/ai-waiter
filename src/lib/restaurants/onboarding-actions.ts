@@ -37,6 +37,7 @@ const FIELDS = [
   "city",
   "state",
   "postalCode",
+  "country",
 ] as const;
 
 function isDuplicateSlug(err: unknown): boolean {
@@ -69,6 +70,7 @@ export async function createRestaurantAction(
     city: emptyToUndefined(formData.get("city")),
     state: emptyToUndefined(formData.get("state")),
     postalCode: emptyToUndefined(formData.get("postalCode")),
+    country: emptyToUndefined(formData.get("country")),
   });
 
   if (!parsed.success) {
@@ -99,6 +101,7 @@ export async function createRestaurantAction(
         slug,
         description: parsed.data.description,
         timezone,
+        country: parsed.data.country,
       });
       break;
     } catch (err) {

@@ -8,6 +8,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/dashboard/form-field";
+import { NativeSelect } from "@/components/dashboard/native-select";
+import { COUNTRIES, DEFAULT_COUNTRY } from "@/lib/restaurants/countries";
 import type { SettingsFormState } from "@/lib/settings/actions";
 
 const initialState: SettingsFormState = {};
@@ -96,6 +98,13 @@ export function RestaurantProfileForm({
   const [state, formAction, isPending] = useActionState(action, initialState);
   const errors = state.fieldErrors ?? {};
   const readOnly = disabled || isPending;
+  // Country is state (not just a default) because the GST section below
+  // appears live when it changes to India, before anything is saved.
+  // Restaurants created before the field existed have no country stored;
+  // the form presents the US default the rest of the app assumes.
+  const [country, setCountry] = useState(
+    () => defaultValues.country ?? DEFAULT_COUNTRY,
+  );
 
   return (
     <form action={formAction} className="flex flex-col gap-5" noValidate>
@@ -185,7 +194,23 @@ export function RestaurantProfileForm({
         </FormField>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <FormField id="country" label="Country" errors={errors.country}>
+          <NativeSelect
+            id="country"
+            name="country"
+            required
+            disabled={readOnly}
+            value={country}
+            onChange={(e) => setCountry(e.target.value)}
+          >
+            {COUNTRIES.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </FormField>
         <FormField id="timezone" label="Timezone" errors={errors.timezone}>
           <Input
             id="timezone"
@@ -229,7 +254,7 @@ export function RestaurantProfileForm({
         </FormField>
       </div>
 
-      {defaultValues.country === "IN" && (
+      {country === "IN" && (
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField id="gstin" label="GSTIN" errors={errors.gstin}>
             <Input
