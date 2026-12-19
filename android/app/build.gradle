@@ -7,9 +7,10 @@ android {
         applicationId "menu.tableside.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // 1 and 2 were the Trusted Web Activity builds (1.0.0, 1.1.0); 3 was 1.2.0.
-        versionCode 7
-        versionName "1.3.2"
+        // 1 and 2 were the Trusted Web Activity builds (1.0.0, 1.1.0); 3 was 1.2.0,
+        // 4 was 1.2.1, 7 was 1.3.2, 8 is 1.3.3 (the R8 release).
+        versionCode 8
+        versionName "1.3.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -33,7 +34,14 @@ android {
     buildTypes {
         release {
             signingConfig signingConfigs.release
-            minifyEnabled false
+            // R8 on since 1.3.3: Play's DEX-optimization warning (obfuscation
+            // 3%, fix by Feb 2027) traced to this being off — R8 never ran, so
+            // no obfuscation and no mapping file. Keep rules for the
+            // reflection surfaces (Capacitor bridge/plugins, Firebase) live in
+            // proguard-rules.pro; the mapping file R8 now emits is the
+            // deobfuscation file Play asks for at upload.
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
