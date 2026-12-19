@@ -375,14 +375,17 @@ export default async function ReportsPage({
                         </div>
                       )}
                       {/* A settled payment with money left can be refunded:
-                          a card through Stripe or Square, cash and card
-                          machine recorded as handed back (20261114090000).
+                          a card through Stripe or Square, UPI through
+                          Razorpay (20261218090000), cash and card machine
+                          recorded as handed back (20261114090000).
                           An attempt that never completed took nothing, and
                           a comp payment charged nothing — start_refund()
                           refuses both anyway, so this only avoids offering
                           a button that cannot work. */}
                       {p.status === "succeeded" &&
-                        (p.method === "card" || isInPersonMethod(p.method)) &&
+                        (p.method === "card" ||
+                          p.method === "upi" ||
+                          isInPersonMethod(p.method)) &&
                         Number(p.totalAmount) - Number(p.refunded) > 0 && (
                           <RefundDialog
                             refundAction={refundPayment.bind(null, p.paymentId)}
@@ -396,7 +399,11 @@ export default async function ReportsPage({
                             )}
                             currency={p.currency}
                             method={
-                              isInPersonMethod(p.method) ? p.method : "card"
+                              p.method === "upi"
+                                ? "upi"
+                                : isInPersonMethod(p.method)
+                                  ? p.method
+                                  : "card"
                             }
                           />
                         )}

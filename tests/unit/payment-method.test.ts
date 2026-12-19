@@ -6,6 +6,7 @@ describe("paymentMethodLabel", () => {
     expect(paymentMethodLabel("card")).toBe("Card");
     expect(paymentMethodLabel("cash")).toBe("Cash");
     expect(paymentMethodLabel("card_terminal")).toBe("Card machine");
+    expect(paymentMethodLabel("upi")).toBe("UPI");
   });
 
   it("shows an unknown method as stored rather than hiding it", () => {
