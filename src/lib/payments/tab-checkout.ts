@@ -64,12 +64,23 @@ export async function startTabCheckout(
   _prevState: CheckoutState,
   formData: FormData,
 ): Promise<CheckoutState> {
-  const parsedTip = parseTip(formData.get("tip"));
+  const supabase = await createClient();
+
+  // The tip cap depends on the currency (see tip.ts); a tab's orders
+  // all carry the restaurant's. A miss falls back to the dollar cap —
+  // start_tab_payment remains the authority on the tab itself.
+  const { data: restaurant } = await supabase
+    .from("restaurants")
+    .select("currency")
+    .eq("slug", restaurantSlug)
+    .maybeSingle();
+  const parsedTip = parseTip(
+    formData.get("tip"),
+    restaurant?.currency ?? "USD",
+  );
   if (!parsedTip.ok) {
     return { error: parsedTip.message };
   }
-
-  const supabase = await createClient();
 
   const { data, error } = await supabase.rpc("start_tab_payment", {
     p_tip_amount: parsedTip.value,

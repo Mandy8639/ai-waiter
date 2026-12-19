@@ -44,7 +44,7 @@ export async function getTabPaymentState(
 ): Promise<TabPaymentState> {
   const supabase = await createClient();
 
-  const [settingsResult, ordersResult] = await Promise.all([
+  const [settingsResult, ordersResult, restaurantResult] = await Promise.all([
     supabase.rpc("get_public_payment_settings", {
       target_restaurant_id: restaurantId,
     }),
@@ -53,10 +53,19 @@ export async function getTabPaymentState(
       .select("id, order_number, status, total, currency")
       .eq("customer_session_id", customerSessionId)
       .order("created_at", { ascending: false }),
+    // The restaurant's own currency, for the empty-tab case: with no
+    // orders there is no order row to take the currency from, and the
+    // fallback used to be a hardcoded "USD".
+    supabase
+      .from("restaurants")
+      .select("currency")
+      .eq("id", restaurantId)
+      .maybeSingle(),
   ]);
 
   if (settingsResult.error) throw settingsResult.error;
   if (ordersResult.error) throw ordersResult.error;
+  const restaurantCurrency = restaurantResult.data?.currency ?? "USD";
 
   const settings = settingsResult.data?.[0];
   const canTakeCard = settings?.can_take_card ?? false;
@@ -76,7 +85,7 @@ export async function getTabPaymentState(
       orders: [],
       unpaidCount: 0,
       unpaidTotal: 0,
-      currency: "USD",
+      currency: restaurantCurrency,
       canTakeCard,
       tippingEnabled,
       provider,
@@ -111,5 +120,10 @@ export async function getTabPaymentState(
     };
   });
 
-  return { ...deriveTab(orders, rows), canTakeCard, tippingEnabled, provider };
+  return {
+    ...deriveTab(orders, rows, restaurantCurrency),
+    canTakeCard,
+    tippingEnabled,
+    provider,
+  };
 }

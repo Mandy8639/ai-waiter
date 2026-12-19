@@ -163,11 +163,19 @@ export async function startTapToPay(
 > {
   const ids = z.array(z.uuid()).min(1).max(50).safeParse(orderIds);
   if (!ids.success) return { ok: false, error: "No orders to pay for." };
-  const parsedTip = parseTip(tip);
-  if (!parsedTip.ok) return { ok: false, error: parsedTip.message };
 
   const r = await ready(restaurantId);
   if (!r.ok) return r;
+
+  // The tip cap depends on the currency (see tip.ts); the orders being
+  // paid carry the restaurant's.
+  const { data: restaurant } = await r.auth.context.supabase
+    .from("restaurants")
+    .select("currency")
+    .eq("id", restaurantId)
+    .maybeSingle();
+  const parsedTip = parseTip(tip, restaurant?.currency ?? "USD");
+  if (!parsedTip.ok) return { ok: false, error: parsedTip.message };
 
   const { data, error } = await r.rpc("start_tap_to_pay_payment", {
     p_order_ids: ids.data,

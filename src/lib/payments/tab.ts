@@ -48,24 +48,33 @@ export interface DerivedTab {
   mixedCurrency: boolean;
 }
 
-const EMPTY: DerivedTab = {
-  orders: [],
-  unpaidCount: 0,
-  unpaidTotal: 0,
-  currency: "USD",
-  pendingTip: null,
-  mixedCurrency: false,
-};
+/**
+ * The empty tab. Its currency used to be hardcoded "USD", so an empty
+ * tab at a rupee restaurant momentarily claimed dollars; the caller
+ * passes the restaurant's own currency as the fallback. (With live
+ * orders the currency always comes from the orders themselves.)
+ */
+function emptyTab(fallbackCurrency: string): DerivedTab {
+  return {
+    orders: [],
+    unpaidCount: 0,
+    unpaidTotal: 0,
+    currency: fallbackCurrency,
+    pendingTip: null,
+    mixedCurrency: false,
+  };
+}
 
 export function deriveTab(
   allOrders: TabOrderInput[],
   coverage: TabCoverageInput[],
+  fallbackCurrency: string = "USD",
 ): DerivedTab {
   // Cancelled orders leave the tab entirely rather than showing as unpaid:
   // there is nothing to pay, and listing them as owed would inflate the
   // total the diner is asked to approve.
   const live = allOrders.filter((o) => o.status !== "cancelled");
-  if (live.length === 0) return EMPTY;
+  if (live.length === 0) return emptyTab(fallbackCurrency);
 
   const liveIds = new Set(live.map((o) => o.id));
   const paidOrderIds = new Set<string>();

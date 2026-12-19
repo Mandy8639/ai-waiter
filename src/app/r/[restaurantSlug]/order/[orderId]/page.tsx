@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { OrderStatusSync } from "@/components/customer/order-status-sync";
 import { getOrderById } from "@/lib/orders/queries";
-import { formatMoney } from "@/lib/orders/format";
+import { formatMoney, localeForCurrency } from "@/lib/orders/format";
 import { CUSTOMER_STATUS_LABELS as STATUS_LABELS } from "@/lib/orders/status";
 import { getOrderPaymentState } from "@/lib/payments/queries";
 import { startOrderCheckout } from "@/lib/payments/checkout";
@@ -317,7 +317,10 @@ export default async function OrderConfirmationPage({
         )}
 
       <p className="text-muted-foreground text-center text-xs">
-        Placed {new Date(order.createdAt).toLocaleString()}
+        Placed{" "}
+        {new Date(order.createdAt).toLocaleString(
+          localeForCurrency(order.currency),
+        )}
       </p>
 
       <div className="flex flex-col gap-2">
