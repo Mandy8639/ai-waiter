@@ -9,6 +9,9 @@
  *                  recorded on Settle up. Nothing went through Stripe.
  *   comp           $0, recorded by the database when a manager's voids,
  *                  comps or discounts leave nothing to pay (20261113090000).
+ *   upi            UPI through Razorpay, on the diner's own phone
+ *                  (20261215090000); settles record 'card' instead when
+ *                  the guest paid by card on the same Razorpay checkout.
  */
 export type InPersonMethod = "cash" | "card_terminal";
 
@@ -17,6 +20,7 @@ const LABELS: Record<string, string> = {
   cash: "Cash",
   card_terminal: "Card machine",
   comp: "Comped",
+  upi: "UPI",
 };
 
 export function paymentMethodLabel(method: string): string {

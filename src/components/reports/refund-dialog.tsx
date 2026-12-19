@@ -56,8 +56,8 @@ export function RefundDialog({
   /** What is left to refund, after anything already returned. */
   refundableAmount: string;
   currency: string;
-  /** How it was paid: a card refund moves money; cash and a card machine are refunded by the restaurant and recorded here. */
-  method?: "card" | "cash" | "card_terminal";
+  /** How it was paid: a card or UPI refund moves money; cash and a card machine are refunded by the restaurant and recorded here. */
+  method?: "card" | "cash" | "card_terminal" | "upi";
 }) {
   const [open, setOpen] = useState(false);
   // Each opening starts a fresh form: the last refund's confirmation never
@@ -110,7 +110,7 @@ function RefundForm({
   paymentLabel: string;
   refundableAmount: string;
   currency: string;
-  method: "card" | "cash" | "card_terminal";
+  method: "card" | "cash" | "card_terminal" | "upi";
   onDone: () => void;
 }) {
   const [state, submit, pending] = useActionState(refundAction, initialState);
@@ -151,7 +151,9 @@ function RefundForm({
             ? "Hand the cash back to the guest and record it here, so the day's takings match. This cannot be undone."
             : method === "card_terminal"
               ? "Refund it on your card machine first, then record it here so the day's takings match. This cannot be undone."
-              : "The money goes back to the card it came from, and this cannot be undone."}
+              : method === "upi"
+                ? "The money goes back to the UPI account it came from, and this cannot be undone."
+                : "The money goes back to the card it came from, and this cannot be undone."}
         </DialogDescription>
       </DialogHeader>
 
