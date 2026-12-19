@@ -42,6 +42,8 @@ export interface Database {
           currency: string;
           tax_rate: number;
           service_charge: number;
+          gstin: string | null;
+          gst_inclusive: boolean;
           is_active: boolean;
           created_at: string;
           updated_at: string;
@@ -63,6 +65,8 @@ export interface Database {
           currency?: string;
           tax_rate?: number;
           service_charge?: number;
+          gstin?: string | null;
+          gst_inclusive?: boolean;
           is_active?: boolean;
           created_at?: string;
           updated_at?: string;

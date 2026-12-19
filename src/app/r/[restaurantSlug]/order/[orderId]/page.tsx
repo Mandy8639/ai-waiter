@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { OrderStatusSync } from "@/components/customer/order-status-sync";
 import { getOrderById } from "@/lib/orders/queries";
+import { gstSplit } from "@/lib/orders/gst";
+import { getGstDisplay } from "@/lib/orders/gst-settings";
 import { formatMoney, localeForCurrency } from "@/lib/orders/format";
 import { CUSTOMER_STATUS_LABELS as STATUS_LABELS } from "@/lib/orders/status";
 import { getOrderPaymentState } from "@/lib/payments/queries";
@@ -74,7 +76,7 @@ export default async function OrderConfirmationPage({
   // Payment is offered only when a card could actually be charged: the
   // restaurant has switched card payments on AND its Stripe account can
   // take them. A cancelled order is never payable.
-  const [payment, eta, feedback, session, googleReviewUrl, gameDishes] =
+  const [payment, eta, feedback, session, googleReviewUrl, gameDishes, gst] =
     await Promise.all([
       getOrderPaymentState(order.id, order.restaurantId),
       getOrderEta(order),
@@ -86,6 +88,7 @@ export default async function OrderConfirmationPage({
       showWaitGames(order.status)
         ? getWaitGameDishes(order.restaurantId)
         : Promise.resolve(null),
+      getGstDisplay(order.restaurantId),
     ]);
   // A friend at the table who didn't press send can follow and pay for a
   // shared order, but changing, cancelling and rating stay with whoever
@@ -215,12 +218,28 @@ export default async function OrderConfirmationPage({
             <span>-{money(order.discountTotal)}</span>
           </div>
         )}
-        {order.tax > 0 && (
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Tax</span>
-            <span>{money(order.tax)}</span>
-          </div>
-        )}
+        {order.tax > 0 &&
+          (gst.isIndia ? (
+            <>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">
+                  CGST{gst.inclusive ? " (included)" : ""}
+                </span>
+                <span>{money(gstSplit(order.tax).cgst)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">
+                  SGST{gst.inclusive ? " (included)" : ""}
+                </span>
+                <span>{money(gstSplit(order.tax).sgst)}</span>
+              </div>
+            </>
+          ) : (
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Tax</span>
+              <span>{money(order.tax)}</span>
+            </div>
+          ))}
         {order.serviceCharge > 0 && (
           <div className="flex justify-between">
             <span className="text-muted-foreground">Service charge</span>

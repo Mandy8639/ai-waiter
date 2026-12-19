@@ -15,6 +15,7 @@ import {
 } from "@/lib/customer/restaurant";
 import { getActiveCustomerSession } from "@/lib/customer/session";
 import { getCart } from "@/lib/cart/get-cart";
+import { gstSplit, taxForSubtotal } from "@/lib/orders/gst";
 import { getKitchenStatus } from "@/lib/kitchen/busy-queries";
 import { clearCart } from "@/lib/cart/actions";
 import { getPickupOptions } from "@/lib/pickup/queries";
@@ -106,12 +107,13 @@ export default async function CartPage({
   // exactly as submit_order() prices it. Shared table orders don't
   // redeem codes (the code belongs to one guest), so group carts skip it.
   const rewardDiscount = inGroup ? 0 : (cart.reward?.discount ?? 0);
-  const taxAmount = inGroup
-    ? subtotal * cart.taxRate
-    : rewardDiscount > 0
-      ? (subtotal - rewardDiscount) * cart.taxRate
-      : cart.taxAmount;
-  const total = subtotal - rewardDiscount + taxAmount;
+  // Tax mirrors submit_order() on the post-reward subtotal: added on
+  // top, or extracted when the restaurant prices GST-inclusive.
+  const { taxAmount, total } = taxForSubtotal(
+    subtotal - rewardDiscount,
+    cart.taxRate,
+    cart.taxInclusive,
+  );
 
   const canPlaceOrder =
     restaurant.isActive &&
@@ -300,14 +302,36 @@ export default async function CartPage({
               <dd className="type-price">−{price(rewardDiscount)}</dd>
             </div>
           )}
-          {cart.taxRate > 0 && (
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">
-                Estimated tax ({(cart.taxRate * 100).toFixed(2)}%)
-              </dt>
-              <dd className="type-price">{price(taxAmount)}</dd>
-            </div>
-          )}
+          {cart.taxRate > 0 &&
+            (cart.gstSplit ? (
+              <>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">
+                    Estimated CGST ({((cart.taxRate * 100) / 2).toFixed(2)}%)
+                    {cart.taxInclusive ? " (included)" : ""}
+                  </dt>
+                  <dd className="type-price">
+                    {price(gstSplit(taxAmount).cgst)}
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">
+                    Estimated SGST ({((cart.taxRate * 100) / 2).toFixed(2)}%)
+                    {cart.taxInclusive ? " (included)" : ""}
+                  </dt>
+                  <dd className="type-price">
+                    {price(gstSplit(taxAmount).sgst)}
+                  </dd>
+                </div>
+              </>
+            ) : (
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">
+                  Estimated tax ({(cart.taxRate * 100).toFixed(2)}%)
+                </dt>
+                <dd className="type-price">{price(taxAmount)}</dd>
+              </div>
+            ))}
           <div className="flex justify-between border-t border-dashed pt-3 text-base">
             <dt className="font-semibold">Total</dt>
             <dd className="type-price text-lg">{price(total)}</dd>

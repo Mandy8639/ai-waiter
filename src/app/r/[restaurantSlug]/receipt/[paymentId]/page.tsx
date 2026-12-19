@@ -6,6 +6,8 @@ import { getPublicRestaurantBySlug } from "@/lib/customer/restaurant";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney, localeForCurrency } from "@/lib/orders/format";
 import { getReceipt } from "@/lib/payments/receipt";
+import { gstSplit } from "@/lib/orders/gst";
+import { getGstDisplay } from "@/lib/orders/gst-settings";
 import { paymentMethodLabel } from "@/lib/payments/method";
 import {
   isReceiptable,
@@ -77,6 +79,7 @@ export default async function ReceiptPage({
     .eq("id", restaurant.id)
     .maybeSingle();
   const timezone = row?.timezone ?? "UTC";
+  const gst = await getGstDisplay(restaurant.id);
 
   const money = (value: number) => formatMoney(value, receipt.currency);
   // The receipt's date follows the payment's currency (INR reads
@@ -105,6 +108,9 @@ export default async function ReceiptPage({
               .filter(Boolean)
               .join(", ")}
           </p>
+        )}
+        {gst.gstin && (
+          <p className="text-muted-foreground text-xs">GSTIN {gst.gstin}</p>
         )}
       </div>
 
@@ -161,12 +167,24 @@ export default async function ReceiptPage({
                   <span>-{money(order.discountTotal)}</span>
                 </div>
               )}
-              {order.tax > 0 && (
-                <div className="flex justify-between">
-                  <span>Tax</span>
-                  <span>{money(order.tax)}</span>
-                </div>
-              )}
+              {order.tax > 0 &&
+                (gst.isIndia ? (
+                  <>
+                    <div className="flex justify-between">
+                      <span>CGST{gst.inclusive ? " (included)" : ""}</span>
+                      <span>{money(gstSplit(order.tax).cgst)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>SGST{gst.inclusive ? " (included)" : ""}</span>
+                      <span>{money(gstSplit(order.tax).sgst)}</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex justify-between">
+                    <span>Tax</span>
+                    <span>{money(order.tax)}</span>
+                  </div>
+                ))}
               {order.serviceCharge > 0 && (
                 <div className="flex justify-between">
                   <span>Service charge</span>

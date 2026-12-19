@@ -4,6 +4,8 @@ import { useActionState, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/dashboard/form-field";
 import type { SettingsFormState } from "@/lib/settings/actions";
@@ -74,6 +76,9 @@ export interface RestaurantProfileValues {
   currency: string;
   taxRate: number;
   serviceCharge: number;
+  country: string | null;
+  gstin: string | null;
+  gstInclusive: boolean;
 }
 
 export function RestaurantProfileForm({
@@ -223,6 +228,37 @@ export function RestaurantProfileForm({
           />
         </FormField>
       </div>
+
+      {defaultValues.country === "IN" && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField id="gstin" label="GSTIN" errors={errors.gstin}>
+            <Input
+              id="gstin"
+              name="gstin"
+              disabled={readOnly}
+              defaultValue={defaultValues.gstin ?? ""}
+              placeholder="27ABCDE1234F1Z5"
+              maxLength={15}
+              className="uppercase"
+            />
+          </FormField>
+          <div className="flex items-start gap-2 pt-8">
+            <Checkbox
+              id="gstInclusive"
+              name="gstInclusive"
+              defaultChecked={defaultValues.gstInclusive}
+              disabled={readOnly}
+            />
+            <Label htmlFor="gstInclusive" className="flex flex-col gap-0.5">
+              <span>Menu prices include GST</span>
+              <span className="text-muted-foreground text-xs font-normal">
+                Bills show the CGST/SGST split of the tax inside the price,
+                instead of adding tax on top.
+              </span>
+            </Label>
+          </div>
+        </div>
+      )}
 
       {!disabled && (
         <Button type="submit" disabled={isPending} className="mt-2 self-start">
