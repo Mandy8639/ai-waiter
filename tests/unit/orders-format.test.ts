@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, localeForCurrency } from "@/lib/orders/format";
+import {
+  currencySymbol,
+  formatMoney,
+  localeForCurrency,
+} from "@/lib/orders/format";
 
 // Money display follows the currency, not the viewer's browser: an INR
 // amount groups the Indian way (lakh/crore) no matter who is looking.
@@ -22,5 +26,16 @@ describe("formatMoney", () => {
 
   it("falls back to a plain label for a malformed currency", () => {
     expect(formatMoney(10, "US")).toBe("US 10.00");
+  });
+});
+
+describe("currencySymbol", () => {
+  it("returns the symbol for known currencies", () => {
+    expect(currencySymbol("INR")).toBe("₹");
+    expect(currencySymbol("USD")).toBe("$");
+  });
+
+  it("falls back to the code for a malformed currency", () => {
+    expect(currencySymbol("US")).toBe("US");
   });
 });

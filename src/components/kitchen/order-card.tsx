@@ -263,6 +263,7 @@ export function OrderCard({
           <p className="text-muted-foreground text-base">{order.tableLabel}</p>
         </div>
         <div className="flex flex-col items-end gap-1">
+          {order.paid && <Badge variant="secondary">Paid</Badge>}
           {order.status === "pending" && (
             <Badge variant="destructive">New</Badge>
           )}

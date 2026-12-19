@@ -21,6 +21,12 @@ export default async function NewMenuItemPage() {
     .eq("restaurant_id", restaurant.id)
     .order("display_order", { ascending: true });
 
+  const { data: restaurantRow } = await supabase
+    .from("restaurants")
+    .select("currency")
+    .eq("id", restaurant.id)
+    .maybeSingle();
+
   if (!categories || categories.length === 0) {
     return (
       <div className="mx-auto max-w-xl">
@@ -55,6 +61,7 @@ export default async function NewMenuItemPage() {
             categories={categories}
             submitLabel="Create menu item"
             pendingLabel="Creating…"
+            currency={restaurantRow?.currency ?? "USD"}
           />
         </CardContent>
       </Card>

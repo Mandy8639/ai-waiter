@@ -139,6 +139,8 @@ function makeOrder(overrides: Partial<KitchenOrder> = {}): KitchenOrder {
     ticketGroups: [],
     mergedWithOrderIds: [],
     stationsDone: [],
+    paid: false,
+    paymentMethod: null,
     pickup: null,
     ...overrides,
   };

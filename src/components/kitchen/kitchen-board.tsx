@@ -419,14 +419,18 @@ export function KitchenBoard({
   useEffect(() => {
     const supabase = createClient();
     // Broadcast from the database (20261127090000): orders and payments
-    // for this restaurant. Payments don't change the board.
+    // for this restaurant. A payment settling changes the board now —
+    // it is what lights the card's Paid badge — so order_payments
+    // resyncs too; the guest-cancel notice below stays orders-only.
     const closeChannel = listenToTopic(
       supabase,
       `orders:restaurant:${restaurantId}`,
       {
         onMessage: (change) => {
-          if (change.table !== "orders") return;
+          if (change.table !== "orders" && change.table !== "order_payments")
+            return;
           scheduleResync(true);
+          if (change.table !== "orders") return;
           if (change.status === "cancelled" && typeof change.id === "string") {
             void noticeGuestCancel(
               change.id,

@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { ACTIVE_KITCHEN_STATUSES, type OrderStatus } from "./status";
 import { formatPickupTime, pickupLabel } from "@/lib/pickup/format-core";
+import { getOrderPaidStates } from "@/lib/payments/paid-state";
 
 export interface KitchenOrderModifier {
   id: string;
@@ -49,6 +50,14 @@ export interface KitchenOrder {
   ticketGroups: KitchenTicketGroup[];
   /** Other order ids sharing at least one of this order's ticket groups (a merge) — empty unless merged. */
   mergedWithOrderIds: string[];
+  /**
+   * Whether a settled payment covers this order, and how it paid
+   * (payments/paid-state.ts). Until this existed the board showed no
+   * payment state at all — staff had to open Reports to learn an
+   * order was paid.
+   */
+  paid: boolean;
+  paymentMethod: string | null;
   /** Stations that have marked their part of this order done (phase I). */
   stationsDone: string[];
   /**
@@ -132,43 +141,48 @@ export async function getActiveOrdersForRestaurant(
     (o) => (o as unknown as { pickup_at: string | null }).pickup_at,
   );
 
-  const [{ data: items }, { data: tables }, { data: pickupContext }] =
-    await Promise.all([
-      supabase
-        .from("order_items")
-        .select(
-          // station_id: 20261001090000; reward_code: 20261204090000 — both newer than database.types.ts.
-          "id, order_id, item_name, quantity, ticket_group_id, spice_preference, notes, station_id, reward_code" as "id, order_id, item_name, quantity, ticket_group_id, spice_preference, notes",
-        )
-        .in("order_id", orderIds)
-        .order("created_at", { ascending: true }),
-      supabase
-        .from("tables")
-        .select("id, table_number, display_name")
-        .in("id", tableIds),
-      hasPickup
-        ? Promise.all([
-            supabase
-              .from("restaurants")
-              .select("timezone")
-              .eq("id", restaurantId)
-              .maybeSingle(),
-            supabase
-              .from("restaurant_settings")
-              // 20261022090000, newer than database.types.ts.
-              .select("pickup_slot_minutes" as "restaurant_id")
-              .eq("restaurant_id", restaurantId)
-              .maybeSingle(),
-          ]).then(([tz, settings]) => ({
-            data: {
-              timezone: tz.data?.timezone ?? "UTC",
-              slotMinutes:
-                (settings.data as { pickup_slot_minutes?: number } | null)
-                  ?.pickup_slot_minutes ?? 15,
-            },
-          }))
-        : Promise.resolve({ data: null }),
-    ]);
+  const [
+    { data: items },
+    { data: tables },
+    { data: pickupContext },
+    paidStates,
+  ] = await Promise.all([
+    supabase
+      .from("order_items")
+      .select(
+        // station_id: 20261001090000; reward_code: 20261204090000 — both newer than database.types.ts.
+        "id, order_id, item_name, quantity, ticket_group_id, spice_preference, notes, station_id, reward_code" as "id, order_id, item_name, quantity, ticket_group_id, spice_preference, notes",
+      )
+      .in("order_id", orderIds)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("tables")
+      .select("id, table_number, display_name")
+      .in("id", tableIds),
+    hasPickup
+      ? Promise.all([
+          supabase
+            .from("restaurants")
+            .select("timezone")
+            .eq("id", restaurantId)
+            .maybeSingle(),
+          supabase
+            .from("restaurant_settings")
+            // 20261022090000, newer than database.types.ts.
+            .select("pickup_slot_minutes" as "restaurant_id")
+            .eq("restaurant_id", restaurantId)
+            .maybeSingle(),
+        ]).then(([tz, settings]) => ({
+          data: {
+            timezone: tz.data?.timezone ?? "UTC",
+            slotMinutes:
+              (settings.data as { pickup_slot_minutes?: number } | null)
+                ?.pickup_slot_minutes ?? 15,
+          },
+        }))
+      : Promise.resolve({ data: null }),
+    getOrderPaidStates(supabase, orderIds),
+  ]);
   const pickupTz = pickupContext?.timezone ?? "UTC";
   const slotMinutes = pickupContext?.slotMinutes ?? 15;
 
@@ -323,6 +337,8 @@ export async function getActiveOrdersForRestaurant(
         .filter((g): g is KitchenTicketGroup => g !== null),
       mergedWithOrderIds: [...mergedWithOrderIds],
       stationsDone: stationsDoneByOrderId.get(o.id) ?? [],
+      paid: paidStates.get(o.id)?.paid ?? false,
+      paymentMethod: paidStates.get(o.id)?.method ?? null,
       pickup,
     };
   });

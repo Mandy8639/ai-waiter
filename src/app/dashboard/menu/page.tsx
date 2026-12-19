@@ -13,6 +13,7 @@ import { DeleteButton } from "@/components/dashboard/delete-button";
 import { DishDetailsCard } from "@/components/dashboard/dish-details-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { createClient } from "@/lib/supabase/server";
+import { formatMoney } from "@/lib/orders/format";
 import { requireCurrentRestaurant } from "@/lib/restaurants/require-current-restaurant";
 import {
   deleteMenuItem,
@@ -126,10 +127,16 @@ export default async function MenuPage() {
   );
   const canManage =
     restaurant.role === "owner" || restaurant.role === "manager";
-  const currency = new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: "USD",
-  });
+  // Prices render in the restaurant's own currency — this formatter
+  // hardcoded USD, so an INR restaurant's menu showed $120.00 for a
+  // ₹120 dish (Phase 1 evidence run). UserRestaurant doesn't carry
+  // currency, so read it here, as the payments page reads country.
+  const { data: restaurantRow } = await supabase
+    .from("restaurants")
+    .select("currency")
+    .eq("id", restaurant.id)
+    .maybeSingle();
+  const currency = restaurantRow?.currency ?? "USD";
 
   return (
     <div className="flex flex-col gap-6">
@@ -319,7 +326,9 @@ export default async function MenuPage() {
                   <TableCell className="text-muted-foreground">
                     {categoryNameById.get(item.category_id) ?? "—"}
                   </TableCell>
-                  <TableCell>{currency.format(Number(item.price))}</TableCell>
+                  <TableCell>
+                    {formatMoney(Number(item.price), currency)}
+                  </TableCell>
                   <TableCell>
                     <Badge
                       variant={item.is_available ? "secondary" : "outline"}
