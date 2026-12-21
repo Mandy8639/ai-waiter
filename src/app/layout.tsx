@@ -3,6 +3,7 @@ import { DM_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { SITE_URL } from "@/lib/seo/metadata";
 import { WebAnalytics } from "@/components/analytics/web-analytics";
+import { ReloadGuard } from "@/components/reload-guard";
 import { SplashDismisser } from "@/components/kitchen/splash-dismisser";
 import { LaunchCover } from "@/components/brand/launch-cover";
 import { getAppShell } from "@/lib/app-shell/server";
@@ -49,6 +50,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {appShell ? <LaunchCover /> : null}
         {children}
+        <ReloadGuard />
         <WebAnalytics />
         <SplashDismisser />
       </body>
