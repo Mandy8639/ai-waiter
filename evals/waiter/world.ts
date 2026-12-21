@@ -363,6 +363,21 @@ export class World {
         }
         const q =
           typeof a.query === "string" ? a.query.trim().toLowerCase() : "";
+        // Mirror of production search_menu: a text search that names a
+        // sold-out dish returns it in soldOutMatches (never in items), so
+        // the waiter can say it's sold out instead of "not on the menu".
+        // Eval dishes carry no return time, so backAt is always null here.
+        const soldOutMatches = !q
+          ? []
+          : MENU.filter((d) => !d.available)
+              .filter((d) => !wanted || d.category.toLowerCase() === wanted)
+              .filter(
+                (d) =>
+                  d.name.toLowerCase().includes(q) ||
+                  d.description.toLowerCase().includes(q),
+              )
+              .slice(0, 5)
+              .map((d) => ({ name: d.name, backAt: null }));
         const items = MENU.filter((d) => d.available)
           .filter((d) => !wanted || d.category.toLowerCase() === wanted)
           .filter(
@@ -384,6 +399,7 @@ export class World {
           ok: true,
           data: {
             currency: RESTAURANT.currency,
+            soldOutMatches,
             items: items.map((d) => ({
               id: d.id,
               name: d.name,

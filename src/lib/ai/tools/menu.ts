@@ -17,6 +17,7 @@ import {
   getMenuItemSchema,
   getRestaurantInfoSchema,
 } from "./schemas";
+import { soldOutMatch, type SoldOutMatch } from "./menu-availability-core";
 
 /**
  * Every query below is scoped to `context.restaurantId` and reads through
@@ -26,7 +27,13 @@ import {
  * An unavailable item or an inactive category is invisible here the same
  * way it's invisible on `/r/[restaurantSlug]/menu` — there is no
  * "AI-only" view of the menu that sees more than a customer browsing
- * normally would.
+ * normally would. One deliberate exception, and only in search_menu: when
+ * a guest's text search names a dish that exists but is sold out, the
+ * result names it as sold out (see menu-availability-core.ts) — a waiter
+ * who can only say "not on the menu" about a dish the kitchen ran out of
+ * is telling the guest something false. The staff assistant's catalog
+ * has always carried unavailable dishes this way; the dish stays
+ * unorderable everywhere, this only changes what can truthfully be said.
  */
 
 /**
@@ -46,6 +53,19 @@ export async function restaurantCurrency(
     .eq("id", restaurantId)
     .maybeSingle();
   return data?.currency ?? "USD";
+}
+
+/** The restaurant's timezone, read per call for the same reason as the currency above. */
+async function restaurantTimezone(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  restaurantId: string,
+): Promise<string> {
+  const { data } = await supabase
+    .from("restaurants")
+    .select("timezone")
+    .eq("id", restaurantId)
+    .maybeSingle();
+  return data?.timezone ?? "America/New_York";
 }
 
 /**
@@ -75,6 +95,25 @@ interface MenuSearchQuery {
   order(column: string, options: { ascending: boolean }): MenuSearchQuery;
   limit(count: number): MenuSearchQuery;
   then<T>(onfulfilled: (result: { data: SearchRow[] | null }) => T): Promise<T>;
+}
+
+/** One row of the sold-out lookup: all the waiter needs to name the dish and its return. */
+interface SoldOutRow {
+  name: string;
+  available_again_at: string | null;
+}
+
+/** Just the builder methods the sold-out lookup uses. */
+interface SoldOutQuery {
+  select(columns: string): SoldOutQuery;
+  eq(column: string, value: unknown): SoldOutQuery;
+  in(column: string, values: string[]): SoldOutQuery;
+  or(filter: string): SoldOutQuery;
+  order(column: string, options: { ascending: boolean }): SoldOutQuery;
+  limit(count: number): SoldOutQuery;
+  then<T>(
+    onfulfilled: (result: { data: SoldOutRow[] | null }) => T,
+  ): Promise<T>;
 }
 
 async function searchMenu(
@@ -190,9 +229,46 @@ async function searchMenu(
 
   const categoryName = new Map(categoryRows.map((c) => [c.id, c.name]));
 
+  // Sold-out matches: only for a text search — the moment a guest names a
+  // dish. Browsing and recommendations stay available-only (a sold-out
+  // dish is never offered), but a dish the guest asked for by name gets a
+  // truthful answer: it's on the menu and it's sold out. Same scoping as
+  // the main query (category / currently-served sections), same ILIKE
+  // match. See menu-availability-core.ts for why this exists.
+  let soldOutMatches: SoldOutMatch[] = [];
+  if (search) {
+    let soldOutQuery = (supabase.from("menu_items") as unknown as SoldOutQuery)
+      .select("name, available_again_at")
+      .eq("restaurant_id", context.restaurantId)
+      .eq("is_available", false)
+      .order("display_order", { ascending: true })
+      .limit(5);
+    if (matchedCategory) {
+      soldOutQuery = soldOutQuery.eq("category_id", matchedCategory.id);
+    } else if (onNow) {
+      soldOutQuery = soldOutQuery.in("category_id", [...onNow]);
+    }
+    const escaped = search.replace(/[%_]/g, (m) => `\\${m}`);
+    soldOutQuery = soldOutQuery.or(
+      `name.ilike.%${escaped}%,description.ilike.%${escaped}%`,
+    );
+    const { data: soldOutRows } = await soldOutQuery;
+    if (soldOutRows && soldOutRows.length > 0) {
+      const timeZone = await restaurantTimezone(supabase, context.restaurantId);
+      soldOutMatches = soldOutRows.map((row) =>
+        soldOutMatch({
+          name: row.name,
+          availableAgainAt: row.available_again_at,
+          timeZone,
+        }),
+      );
+    }
+  }
+
   return {
     ok: true,
     data: {
+      soldOutMatches,
       // Sent with every price-bearing result, because a bare number is an
       // invitation to guess. Asked to recommend from an Indian menu, the
       // model quoted "₹9.99" for a dish the app prices at $9.99 — it
@@ -578,7 +654,7 @@ export const menuTools: ToolDefinition[] = [
   {
     name: "search_menu",
     description:
-      "Search this restaurant's currently available menu items by name/description text, dietary preference, spiciness, or menu category. Returns only items that are actually orderable right now, each with the category it belongs to. Call this for ANY customer question about what's on the menu, recommendations, or dietary options — even if the same topic came up earlier in this conversation; never answer from memory.",
+      "Search this restaurant's currently available menu items by name/description text, dietary preference, spiciness, or menu category. Returns only items that are actually orderable right now, each with the category it belongs to. Call this for ANY customer question about what's on the menu, recommendations, or dietary options — even if the same topic came up earlier in this conversation; never answer from memory. When a text search names a dish that is on the menu but sold out, the result lists it separately in soldOutMatches (with backAt when the kitchen set a return time): tell the customer that dish is sold out — never say it isn't on the menu — and never try to add it to the cart.",
     schema: searchMenuSchema,
     execute: searchMenu as ToolDefinition["execute"],
   },
