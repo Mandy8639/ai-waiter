@@ -32,6 +32,16 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Baked into the client bundle and read back by /api/version, so an
+  // already-open page can tell it was built by an older deployment and
+  // reload itself (src/lib/reload-guard-core.ts). Vercel gives every
+  // deployment a fresh id; locally the commit sha or a timestamp does.
+  env: {
+    NEXT_PUBLIC_BUILD_ID:
+      process.env.VERCEL_DEPLOYMENT_ID ??
+      process.env.VERCEL_GIT_COMMIT_SHA ??
+      `local-${Date.now()}`,
+  },
   // The iOS app's local build loads the dev server from 127.0.0.1 (see
   // capacitor.config.ts). Dev only: production ignores this.
   allowedDevOrigins: ["127.0.0.1"],
