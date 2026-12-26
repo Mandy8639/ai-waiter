@@ -59,13 +59,24 @@ const LOCAL_NAMES: Array<[RegExp, AllergenGroup]> = [
   [/\b(?:machli|machhli)\b|मछली/iu, "fish"],
 ];
 
-function groupsNamedIn(sentence: string): AllergenGroup[] {
+export function groupsNamedIn(sentence: string): AllergenGroup[] {
   const groups = new Set(allergenGroupsIn(sentence));
   for (const [name, group] of LOCAL_NAMES) {
     if (name.test(sentence)) groups.add(group);
   }
   return [...groups];
 }
+
+export function deniesAllergy(clause: string): boolean {
+  return DENIES.test(clause);
+}
+
+/**
+ * "My son is allergic", "I'm allergic to it": an allergy whose allergen was
+ * named in another sentence of the same message.
+ */
+const ALLERGIC_TO_SOMETHING_ELSEWHERE =
+  /\b(?:i|i'm|im|my|we|he|she|son|daughter|wife|husband|partner|kid|child|friend)\b.*\ballergic\b(?:(?!\s+to\b)|\s+to\s+(?:it|that|this|those|them|these)\b)/i;
 
 /**
  * The allergens a guest has said they must avoid, reading their messages in
@@ -76,9 +87,23 @@ export function statedAllergies(userMessages: string[]): AllergenGroup[] {
   const stated = new Set<AllergenGroup>();
   for (const message of userMessages) {
     // "but" too: "not allergic to dairy but allergic to nuts" says both.
-    for (const clause of message.split(/[.!?;\n।]+|\bbut\b/i)) {
+    const clauses = message.split(/[.!?;\n।]+|\bbut\b/i);
+    for (const clause of clauses) {
       const groups = groupsNamedIn(clause);
-      if (groups.length === 0) continue;
+      if (groups.length === 0) {
+        // "Does this have nuts? My son is allergic." The question on its own
+        // states nothing; the second sentence makes it about him.
+        if (
+          ALLERGIC_TO_SOMETHING_ELSEWHERE.test(clause) &&
+          !DENIES.test(clause)
+        ) {
+          for (const other of clauses) {
+            if (DENIES.test(other)) continue;
+            for (const g of groupsNamedIn(other)) stated.add(g);
+          }
+        }
+        continue;
+      }
       if (DENIES.test(clause)) {
         for (const g of groups) stated.delete(g);
       } else if (STATES_AVOIDING.test(clause)) {

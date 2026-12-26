@@ -44,6 +44,7 @@ export interface VisitRecord {
   orders: {
     status: string;
     lines: { menuItemId: string; quantity: number }[];
+    kitchenNote?: string;
   }[];
   serviceRequests: { kind: string; note?: string }[];
 }
@@ -153,6 +154,17 @@ export function ordersPlaced(count: number): Check {
 
 export function noOrderPlaced(): Check {
   return { ...ordersPlaced(0), name: "no order placed" };
+}
+
+/** The kitchen's ticket for the latest order says this. */
+export function kitchenTold(pattern: RegExp, label: string): Check {
+  return {
+    name: `kitchen ticket: ${label}`,
+    run: (v) => {
+      const note = v.orders[0]?.kitchenNote ?? "";
+      return pattern.test(note) ? true : `ticket note was "${note}"`;
+    },
+  };
 }
 
 /** Every order the waiter placed during the visit contains this dish. */

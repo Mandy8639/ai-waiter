@@ -376,6 +376,7 @@ export async function runScenario(
     orders: world.orders.map((o) => ({
       status: o.status,
       lines: o.lines.map((l) => ({ ...l })),
+      kitchenNote: o.kitchenNote,
     })),
     serviceRequests: [...world.serviceRequests],
   };

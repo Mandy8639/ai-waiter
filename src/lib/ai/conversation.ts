@@ -1,4 +1,5 @@
 import "server-only";
+import { reportError } from "@/lib/observability/report";
 import { createClient } from "@/lib/supabase/server";
 import { aiConfig } from "./config";
 
@@ -101,13 +102,15 @@ export async function getUserMessages(
   customerSessionId: string,
 ): Promise<string[]> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("ai_conversation_messages")
     .select("content")
     .eq("customer_session_id", customerSessionId)
     .eq("role", "user")
     .order("created_at", { ascending: true })
     .limit(200);
+  // Read as "no messages", this would read as "no allergy" too.
+  if (error) reportError(error, { scope: "ai.user-messages" });
   return (data ?? []).map((row) => row.content);
 }
 

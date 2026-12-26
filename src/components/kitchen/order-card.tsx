@@ -1,5 +1,6 @@
 "use client";
 
+import { OrderNote } from "@/components/kitchen/order-note";
 import { useState } from "react";
 import {
   AlertDialog,
@@ -347,12 +348,7 @@ export function OrderCard({
         </ul>
       )}
 
-      {order.customerNote && (
-        <p className="bg-muted rounded-md p-2.5 text-sm">
-          <span className="font-medium">Note: </span>
-          {order.customerNote}
-        </p>
-      )}
+      {order.customerNote && <OrderNote note={order.customerNote} />}
 
       {station && station.canMark && canMarkStationDone(order.status) && (
         <Button

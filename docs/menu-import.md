@@ -95,7 +95,7 @@ What it does now (`src/lib/menu-import/vision-core.ts`):
 
 - Each photo is its own request, and the requests run at the same time.
 - Each request has a 16,000-token allowance, with **thinking switched off** (`reasoning: { enabled:
-false }`). Asking for low effort wasn't enough. On DESI DHAMAKA's real 134-dish photo,
+false }`). Asking for low effort wasn't enough. On a real 134-dish menu photo,
   nemotron-3.5-super-vl spent all 16,000 tokens thinking, and dots-3 spent about 10,000, both
   without answering. With thinking off, dots-3 read all 134 dishes in 27 seconds with every price
   matching the board, read the other photo's 121 dishes in 20 seconds, and still left the

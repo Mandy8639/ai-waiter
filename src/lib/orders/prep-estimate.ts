@@ -28,7 +28,17 @@ export interface PrepEstimate {
   ordersAhead: number;
   /** True once the kitchen says it's ready or served — no estimate applies. */
   finished: boolean;
+  /**
+   * The order has gone past everything this estimate could account for, so
+   * "any moment now" has stopped being true. Say so instead.
+   */
+  runningLate?: boolean;
 }
+
+/** How far past the estimate before it's late rather than imprecise. */
+export const LATE_GRACE_MINUTES = 10;
+/** As the kitchen's own late alert: past this it's lost, not late. */
+const LATE_UNTIL_MINUTES = 6 * 60;
 
 /**
  * MAX, not SUM.
@@ -127,6 +137,12 @@ export function estimateOrderPrep(params: {
     minutesRemainingAtWorst: latest,
     ordersAhead,
     finished,
+    // Queue and busy time count in the kitchen's favour: a guest already
+    // told "up to 40 minutes" isn't told it's late at 25.
+    runningLate:
+      elapsedMinutes >=
+        totalMinutes + queueMinutesAhead + busyExtra + LATE_GRACE_MINUTES &&
+      elapsedMinutes < LATE_UNTIL_MINUTES,
   };
 }
 
@@ -142,7 +158,13 @@ export function etaSentence(estimate: PrepEstimate): string | null {
   const { minutesRemaining: soonest, minutesRemainingAtWorst: latest } =
     estimate;
   if (soonest === null || latest === null) return null;
+  if (estimate.runningLate) {
+    return latest > 0
+      ? `This is taking longer than we planned, sorry. Up to ${latest} more minutes.`
+      : "This is taking longer than we planned, sorry. Your server can check on it for you.";
+  }
   if (soonest === 0 && latest === 0) return "Should be any moment now.";
+  if (soonest === 0) return `Up to ${latest} more minutes.`;
   if (soonest === latest) return `About ${soonest} more minutes.`;
   return `About ${soonest}–${latest} more minutes.`;
 }

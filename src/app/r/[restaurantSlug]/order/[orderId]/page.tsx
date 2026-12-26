@@ -202,8 +202,10 @@ export default async function OrderConfirmationPage({
 
       {order.customerNote && (
         <div className="bg-muted rounded-md p-3 text-sm">
-          <p className="text-muted-foreground text-xs font-medium">Your note</p>
-          <p>{order.customerNote}</p>
+          <p className="text-muted-foreground text-xs font-medium">
+            Note for the kitchen
+          </p>
+          <p className="whitespace-pre-line">{order.customerNote}</p>
         </div>
       )}
 

@@ -204,3 +204,42 @@ describe("kitchen busy mode in the estimate", () => {
     expect(e.minutesRemaining).toBeNull();
   });
 });
+
+describe("an order past its estimate", () => {
+  const eta = (minutes: number, extra: object = {}) =>
+    estimateOrderPrep({
+      itemPrepMinutes: [15],
+      status: "preparing",
+      placedAt,
+      now: at(minutes),
+      ...extra,
+    });
+
+  it("stops saying any moment now once it's clearly late", () => {
+    expect(etaSentence(eta(16))).toBe("Should be any moment now.");
+    expect(eta(24).runningLate).toBe(false);
+    expect(eta(25).runningLate).toBe(true);
+    expect(etaSentence(eta(25))).toBe(
+      "This is taking longer than we planned, sorry. Your server can check on it for you.",
+    );
+  });
+
+  it("counts the queue and busy mode in the kitchen's favour", () => {
+    expect(eta(30, { queueMinutesAhead: 20 }).runningLate).toBe(false);
+    expect(eta(30, { busyExtraMinutes: 20 }).runningLate).toBe(false);
+    expect(etaSentence(eta(45, { queueMinutesAhead: 20 }))).toBe(
+      "This is taking longer than we planned, sorry. Up to 20 more minutes.",
+    );
+  });
+
+  it("never says it of food that's ready, or an order forgotten for hours", () => {
+    expect(etaSentence(eta(60, { status: "ready" }))).toBeNull();
+    expect(eta(7 * 60).runningLate).toBe(false);
+  });
+
+  it("doesn't offer a range that starts at nothing", () => {
+    expect(etaSentence(eta(16, { queueMinutesAhead: 12 }))).toBe(
+      "Up to 12 more minutes.",
+    );
+  });
+});

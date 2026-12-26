@@ -46,7 +46,10 @@ describe("resolveModels", () => {
         freeOnly: true,
         saved: ["paid/model", "x/free:free"],
       }),
-    ).toEqual({ models: ["x/free:free"], source: "saved" });
+    ).toEqual({
+      models: ["x/free:free", "d/one:free", "d/two:free"],
+      source: "saved",
+    });
     expect(
       resolveModels({
         ...base,
@@ -55,6 +58,15 @@ describe("resolveModels", () => {
         env: ["paid/other"],
       }),
     ).toEqual({ models: ["d/one:free", "d/two:free"], source: "default" });
+  });
+
+  it("keeps the built-in list behind a free-only choice, never a paid one", () => {
+    expect(
+      resolveModels({ ...base, freeOnly: true, env: ["d/two:free"] }).models,
+    ).toEqual(["d/two:free", "d/one:free"]);
+    expect(resolveModels({ ...base, saved: ["paid/model"] }).models).toEqual([
+      "paid/model",
+    ]);
   });
 
   it("ignores a saved list where it can't apply (the waiter on Anthropic)", () => {

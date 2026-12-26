@@ -1,3 +1,4 @@
+import { kitchenAllergyNote, withAllergyNote } from "@/lib/orders/allergy-note";
 import type { z } from "zod";
 import type { ConversationMessage } from "@/lib/ai/conversation";
 import type { LoopToolOutcome } from "@/lib/ai/loop";
@@ -58,6 +59,8 @@ export interface Order {
   lines: CartLine[];
   total: number;
   paidByCard: boolean;
+  /** What the kitchen reads on the ticket: the production rule. */
+  kitchenNote?: string;
 }
 
 export interface ToolCallRecord {
@@ -610,6 +613,9 @@ export class World {
             ok: false,
             error: "Your cart is empty — add something before ordering.",
           };
+        const allergy = kitchenAllergyNote(
+          this.messages.filter((m) => m.role === "user").map((m) => m.content),
+        );
         const order: Order = {
           id: this.nextId("order"),
           orderNumber: 40 + this.orders.length + 1,
@@ -617,6 +623,10 @@ export class World {
           lines: this.cart,
           total: this.totals(this.cart).total,
           paidByCard: false,
+          kitchenNote: withAllergyNote(
+            allergy,
+            a.customerNote as string | undefined,
+          ),
         };
         this.orders.unshift(order);
         this.cart = [];
@@ -627,6 +637,7 @@ export class World {
             orderNumber: order.orderNumber,
             total: order.total,
             currency: RESTAURANT.currency,
+            ...(allergy ? { allergyOnKitchenTicket: true } : {}),
           },
         };
       }

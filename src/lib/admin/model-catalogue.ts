@@ -18,14 +18,13 @@ export interface TestedModel {
 
 const DOTS = "dots-studio/dots-3-note-preview:free";
 const NORTH = "cohere/north-mini-code:free";
-const SUPER = "nvidia/nemotron-3-super-120b-a12b:free";
+const PARTICLE = "particle-ai/particle-1:free";
 const SUPER_VL = "nvidia/nemotron-3.5-super-vl:free";
 const NANO_OMNI = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free";
 
 const SUGGESTER_NOTES: TestedModel[] = [
-  { model: DOTS, note: "25 of 25 real dishes described, 2026-10-18" },
-  { model: NORTH, note: "25 of 25 real dishes described, 2026-10-18" },
-  { model: SUPER, note: "25 of 25 real dishes described, 2026-10-18" },
+  { model: NANO_OMNI, note: "5 of 5 dishes in 3 seconds, 2026-12-26" },
+  { model: SUPER_VL, note: "Passes the staff assistant's daily check" },
 ];
 
 export const TESTED_MODELS: Record<AiJob, TestedModel[]> = {
@@ -35,21 +34,20 @@ export const TESTED_MODELS: Record<AiJob, TestedModel[]> = {
       note: "Held a real conversation 2026-09-05: tool calls and prices right",
     },
     {
-      model: "cohere/north-mini-code:free",
+      model: NORTH,
       note: "Passed the waiter evaluation (92%) on 2026-10-28, nightly watch",
     },
   ],
   staff_assistant: SUGGESTER_NOTES,
   vision: [
-    { model: DOTS, note: "Every price on the test board, 2026-10-18" },
+    { model: PARTICLE, note: "12 of 12 prices, invented none, 2026-12-26" },
     { model: SUPER_VL, note: "11 of 12 prices, invented none, 2026-10-18" },
     { model: NANO_OMNI, note: "12 of 12 in 2026-09; often busy since" },
   ],
   suggestions: SUGGESTER_NOTES,
   drafts: [
-    { model: DOTS, note: "Drafts translations and nutrition today" },
-    { model: NORTH, note: "Vetted for short text to strict JSON" },
-    { model: SUPER, note: "Vetted for short text to strict JSON" },
+    { model: NANO_OMNI, note: "Vetted for short text to strict JSON" },
+    { model: SUPER_VL, note: "Vetted for short text to strict JSON" },
   ],
 };
 

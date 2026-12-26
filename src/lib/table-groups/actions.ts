@@ -9,6 +9,8 @@ import { parseOrderError } from "@/lib/orders/errors";
 import { isOrderSubmissionRateLimited } from "@/lib/orders/rate-limit";
 import { scheduleOrderPush } from "@/lib/push/dispatch";
 import { scheduleCloverDelivery } from "@/lib/pos/clover/deliver";
+import { withAllergyNote } from "@/lib/orders/allergy-note";
+import { getTableAllergyNote } from "./allergy-note";
 import { groupErrorMessage } from "./core";
 
 /**
@@ -107,9 +109,14 @@ export async function submitTableGroupOrder(
     };
   }
 
+  // Anyone at the table may have told the waiter about an allergy, not only
+  // the friend who presses send.
+  const allergyNote = await getTableAllergyNote(sessionResult.session.id);
+
   const { data, error } = await call("submit_table_group_order", {
     p_idempotency_key: parsed.data.idempotencyKey,
-    p_customer_note: parsed.data.customerNote ?? null,
+    p_customer_note:
+      withAllergyNote(allergyNote, parsed.data.customerNote) ?? null,
   });
   if (error) {
     return {

@@ -43,8 +43,8 @@ const AUTOMATIONS = [
   },
   {
     icon: Timer,
-    title: "Kitchen running late? Guests hear it first",
-    body: "When the kitchen slips, waiting tables get an honest update with a new time — before they have to wave someone down.",
+    title: "Kitchen running late? Nobody's left guessing",
+    body: "An order that sits too long alerts your kitchen, and the guest's order page says it's taking longer than planned — before they have to wave someone down.",
   },
   {
     icon: Newspaper,

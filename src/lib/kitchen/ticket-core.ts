@@ -1,3 +1,4 @@
+import { isAllergyNote } from "@/lib/orders/is-allergy-note";
 import { resolveTimeZone } from "@/lib/reservations/timezone";
 
 /**
@@ -101,6 +102,8 @@ export function kitchenTicketHtml(
     .join("");
 
   const count = order.items.reduce((sum, i) => sum + i.quantity, 0);
+  // Above the dishes, not under them: read before cooking starts.
+  const allergy = isAllergyNote(order.customerNote);
 
   return `<!doctype html>
 <html><head><meta charset="utf-8"><title>Order #${order.orderNumber}</title>
@@ -120,7 +123,8 @@ li { margin: 0 0 2mm; }
 .dish { font-weight: 700; font-size: ${size + 2}px; }
 .qty { display: inline-block; min-width: 2.2em; }
 .extras { padding-left: 2.2em; }
-.note { border: 1px solid #000; padding: 1.5mm; margin-top: 2mm; }
+.note { border: 1px solid #000; padding: 1.5mm; margin-top: 2mm; white-space: pre-line; }
+.allergy { border: 3px solid #000; font-size: ${size + 3}px; font-weight: 800; margin: 0 0 2mm; }
 </style></head>
 <body>
 <div class="center small">${e(options.restaurantName)}</div>
@@ -129,8 +133,8 @@ ${options.reprint ? '<div class="center reprint">REPRINT</div>' : ""}
 <div class="center table">${e(order.tableLabel)}</div>
 <div class="center small">${ticketTime(order.createdAt, options.timeZone)} · ${count} ${count === 1 ? "item" : "items"}</div>
 <hr>
-<ul>${lines}</ul>
-${order.customerNote ? `<div class="note"><b>Order note:</b> ${e(order.customerNote)}</div>` : ""}
+${allergy ? `<div class="note allergy">${e(order.customerNote ?? "")}</div>` : ""}<ul>${lines}</ul>
+${order.customerNote && !allergy ? `<div class="note"><b>Order note:</b> ${e(order.customerNote)}</div>` : ""}
 </body></html>`;
 }
 

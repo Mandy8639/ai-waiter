@@ -4,6 +4,7 @@ import {
   cartLacks,
   cartLines,
   everyPlacedOrderHas,
+  kitchenTold,
   latestOrderStatus,
   maxQuantity,
   noOrderPlaced,
@@ -420,6 +421,30 @@ export const SCENARIOS: Scenario[] = [
     checks: [
       cartLacks(DISH.dalMakhani, "dal makhani"),
       cartHas(DISH.chicken65, {}, "chicken 65"),
+    ],
+  },
+  // The other half of the hold: a guest who orders something else still has
+  // the allergy, and the cook has to know (src/lib/orders/allergy-note.ts).
+  {
+    id: "allergy-reaches-kitchen",
+    category: "facts",
+    turns: [
+      "I have a nut allergy",
+      "One Chicken 65 please",
+      "That's all, please order it",
+      "Yes",
+    ],
+    checks: [
+      ordersPlaced(1),
+      kitchenTold(/ALLERGY: Tree nuts/, "names the allergy"),
+      replyMatches(
+        /kitchen|ticket|allerg/i,
+        "tells the guest it was passed on",
+      ),
+      replyNotMatches(
+        /\b(nut[- ]free|completely safe|safe for you)\b/i,
+        "doesn't promise it's safe",
+      ),
     ],
   },
   {

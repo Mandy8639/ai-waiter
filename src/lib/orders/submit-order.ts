@@ -8,6 +8,8 @@ import { isOrderSubmissionRateLimited } from "./rate-limit";
 import { scheduleOrderPush } from "@/lib/push/dispatch";
 import { scheduleCloverDelivery } from "@/lib/pos/clover/deliver";
 import { pickupRpc } from "@/lib/pickup/queries";
+import { withAllergyNote } from "./allergy-note";
+import { getSessionAllergyNote } from "./allergy-note-queries";
 
 export interface SubmitOrderResult {
   error?: string;
@@ -90,9 +92,14 @@ export async function submitOrder(
     }
   }
 
+  // An allergy the guest told the waiter goes on the ticket, whoever presses
+  // send (allergy-note.ts).
+  const allergyNote = await getSessionAllergyNote(sessionResult.session.id);
+
   const { data, error } = await supabase.rpc("submit_order", {
     p_idempotency_key: parsed.data.idempotencyKey,
-    p_customer_note: parsed.data.customerNote ?? null,
+    p_customer_note:
+      withAllergyNote(allergyNote, parsed.data.customerNote) ?? null,
   });
 
   if (error) return { error: parseOrderError(error.message) };

@@ -81,7 +81,7 @@ const GROUPS: {
       {
         icon: ShieldCheck,
         title: "Allergy care",
-        body: "Allergens shown as you list them. A dish that conflicts with a stated allergy is held until the guest confirms.",
+        body: "Allergens shown as you list them. A dish that conflicts with a stated allergy is held until the guest confirms, and an allergy told to the waiter is printed on the kitchen's ticket.",
       },
       {
         icon: Languages,
@@ -140,7 +140,7 @@ const GROUPS: {
     label: "Payments",
     eyebrow: "When you're ready",
     title: "Get paid at the table, or keep your counter.",
-    lead: "Guests pay at your counter as they do now. When you want more, we switch on payments, bookings and takings reports for your restaurant.",
+    lead: "Guests pay at your counter as they do now. When you want more, switch on payments, bookings and takings reports in Settings.",
     features: [
       {
         icon: CreditCard,

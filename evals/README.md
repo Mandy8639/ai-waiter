@@ -1,7 +1,7 @@
 # AI waiter evaluation
 
 Can the waiter be trusted to finish a diner's request correctly? `npm test` proves the code paths;
-this measures the behaviour: 70 scripted diner visits, played through the real waiter against a
+this measures the behaviour: 71 scripted diner visits, played through the real waiter against a
 real model, each judged on what actually happened.
 
 Current baseline (`baseline.json`): **claude-opus-5, 67/70 (95.7%), recorded 19 Dec 2026** —
@@ -9,7 +9,8 @@ the first baseline measured on production's provider; the previous one (47/50, O
 a free OpenRouter model production no longer uses. The 13 Hindi/Hinglish visits added for the
 India launch are in the language category, which scored 15/17 in the recorded run; its two
 failures are a Hinglish quantity misread and one allergen visit that grounded its answer in
-`check_menu_allergens` instead of `get_menu_item`.
+`check_menu_allergens` instead of `get_menu_item`. `allergy-reaches-kitchen` was added after that
+run, so it is not in the baseline yet.
 
 The run targets a provider: **anthropic** (production's provider — the one a baseline should
 measure) whenever `ANTHROPIC_API_KEY` is set, else **openrouter** when `OPENROUTER_API_KEY` is
