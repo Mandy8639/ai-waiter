@@ -17,9 +17,10 @@
  * the same three that function writes (restaurant, settings, owner), plus
  * the menu. Like every new restaurant it starts in basic mode.
  *
- * Re-running is safe: it stops if the slug already exists.
+ * Re-running is safe: once the restaurant exists it only adds categories
+ * from MENU that aren't there yet, and never changes or removes a dish.
  */
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const SLUG = "lantern-table-demo";
 const NAME = "Lantern Table";
@@ -142,6 +143,52 @@ const MENU: { name: string; description?: string; dishes: Dish[] }[] = [
     ],
   },
   {
+    // Who Tableside is for first: Indian and South Asian restaurants, and
+    // the questions their guests ask (Jain, kitna spicy hai).
+    name: "Indian favourites",
+    dishes: [
+      {
+        name: "Paneer Tikka",
+        description:
+          "Paneer and peppers in spiced yogurt, charred in the tandoor. Can be made Jain, without onion or garlic. Just ask.",
+        price: 14,
+        minutes: 12,
+        vegetarian: true,
+        spice: "medium",
+        allergens: ["Milk"],
+      },
+      {
+        name: "Dal Tadka",
+        description:
+          "Yellow lentils finished with cumin, garlic and dried chilli in oil, with rice.",
+        price: 13,
+        minutes: 8,
+        vegetarian: true,
+        vegan: true,
+        spice: "mild",
+      },
+      {
+        name: "Chicken Biryani",
+        description:
+          "Layered basmati, chicken, saffron and fried onions, with raita.",
+        price: 18,
+        minutes: 18,
+        spice: "hot",
+        allergens: ["Milk"],
+      },
+      {
+        name: "Masala Dosa",
+        description:
+          "Crisp rice and lentil crepe, spiced potato, sambar and coconut chutney.",
+        price: 13,
+        minutes: 12,
+        vegetarian: true,
+        vegan: true,
+        spice: "medium",
+      },
+    ],
+  },
+  {
     name: "Sides",
     dishes: [
       {
@@ -226,117 +273,50 @@ function argValue(flag: string): string | undefined {
   return i === -1 ? undefined : process.argv[i + 1];
 }
 
-async function main(): Promise<void> {
-  const apply = process.argv.includes("--apply");
-  const ownerEmail = argValue("--owner")?.toLowerCase();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
-  if (!url || !key) {
-    console.error("Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY.");
-    process.exitCode = 1;
-    return;
-  }
-  if (!ownerEmail) {
-    console.error("Pass --owner <email of the Tableside account to own it>.");
-    process.exitCode = 1;
-    return;
-  }
-  const db = createClient(url, key);
+type Db = SupabaseClient;
 
-  console.log(`Supabase project: ${new URL(url).hostname.split(".")[0]}`);
-  console.log(
-    apply ? "MODE: APPLY\n" : "MODE: dry run (pass --apply to write)\n",
-  );
+function must(error: { message: string } | null, what: string): void {
+  if (error) throw new Error(`${what}: ${error.message}`);
+}
 
-  const { data: existing } = await db
-    .from("restaurants")
-    .select("id")
-    .eq("slug", SLUG)
-    .maybeSingle();
-  if (existing) {
-    console.log(`"${SLUG}" already exists (${existing.id}). Nothing to do.`);
-    return;
-  }
-
-  // Find the owner. listUsers pages; the account count is small.
-  let ownerId: string | undefined;
-  for (let page = 1; !ownerId && page <= 20; page++) {
-    const { data, error } = await db.auth.admin.listUsers({
-      page,
-      perPage: 200,
-    });
-    if (error) throw error;
-    ownerId = data.users.find((u) => u.email?.toLowerCase() === ownerEmail)?.id;
-    if (data.users.length < 200) break;
-  }
-  if (!ownerId) {
-    console.error(`No Tableside account with the email ${ownerEmail}.`);
-    process.exitCode = 1;
-    return;
-  }
-
-  const dishCount = MENU.reduce((n, c) => n + c.dishes.length, 0);
-  console.log(`${NAME} (/r/${SLUG}), owner ${ownerEmail}`);
-  console.log(
-    `${MENU.length} categories, ${dishCount} dishes, ${TABLES.length} tables`,
-  );
-  for (const c of MENU) {
-    console.log(`  ${c.name}`);
-    for (const d of c.dishes) {
-      const tags = [
-        d.vegan ? "vegan" : d.vegetarian ? "veg" : null,
-        d.spice && d.spice !== "none" ? d.spice : null,
-        ...(d.allergens ?? []),
-      ].filter(Boolean);
-      console.log(`    $${d.price}  ${d.name}  [${tags.join(", ")}]`);
-    }
-  }
-  if (!apply) return;
-
-  const { data: restaurant, error: rErr } = await db
-    .from("restaurants")
-    .insert({ name: NAME, slug: SLUG, description: DESCRIPTION })
-    .select("id")
-    .single();
-  if (rErr || !restaurant) throw rErr ?? new Error("restaurant insert");
-  const rid = restaurant.id;
-
-  const must = (error: { message: string } | null, what: string) => {
-    if (error) throw new Error(`${what}: ${error.message}`);
-  };
-
-  must(
-    (await db.from("restaurant_settings").insert({ restaurant_id: rid })).error,
-    "settings",
-  );
-  must(
-    (
-      await db
-        .from("restaurant_users")
-        .insert({ restaurant_id: rid, user_id: ownerId, role: "owner" })
-    ).error,
-    "owner",
-  );
-
+/** Adds these categories with their dishes and confirmed allergens. */
+async function addCategories(
+  db: Db,
+  rid: string,
+  ownerId: string,
+  categories: typeof MENU,
+  firstOrder: number,
+): Promise<void> {
   const allergenNames = [
-    ...new Set(MENU.flatMap((c) => c.dishes.flatMap((d) => d.allergens ?? []))),
+    ...new Set(
+      categories.flatMap((c) => c.dishes.flatMap((d) => d.allergens ?? [])),
+    ),
   ];
-  const { data: allergenRows, error: aErr } = await db
+  const { data: known, error: kErr } = await db
     .from("allergens")
-    .insert(allergenNames.map((name) => ({ restaurant_id: rid, name })))
-    .select("id, name");
-  must(aErr, "allergens");
-  const allergenId = new Map(allergenRows!.map((a) => [a.name, a.id]));
+    .select("id, name")
+    .eq("restaurant_id", rid);
+  must(kErr, "allergens");
+  const allergenId = new Map((known ?? []).map((a) => [a.name, a.id]));
+  const missing = allergenNames.filter((name) => !allergenId.has(name));
+  if (missing.length > 0) {
+    const { data: added, error: aErr } = await db
+      .from("allergens")
+      .insert(missing.map((name) => ({ restaurant_id: rid, name })))
+      .select("id, name");
+    must(aErr, "allergens");
+    for (const a of added!) allergenId.set(a.name, a.id);
+  }
 
   const now = new Date().toISOString();
-  for (const [ci, category] of MENU.entries()) {
+  for (const [ci, category] of categories.entries()) {
     const { data: cat, error: cErr } = await db
       .from("categories")
       .insert({
         restaurant_id: rid,
         name: category.name,
         description: category.description ?? null,
-        display_order: ci + 1,
+        display_order: firstOrder + ci,
       })
       .select("id")
       .single();
@@ -387,6 +367,140 @@ async function main(): Promise<void> {
       }
     }
   }
+}
+
+async function main(): Promise<void> {
+  const apply = process.argv.includes("--apply");
+  const ownerEmail = argValue("--owner")?.toLowerCase();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) {
+    console.error("Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY.");
+    process.exitCode = 1;
+    return;
+  }
+  if (!ownerEmail) {
+    console.error("Pass --owner <email of the Tableside account to own it>.");
+    process.exitCode = 1;
+    return;
+  }
+  const db = createClient(url, key);
+
+  console.log(`Supabase project: ${new URL(url).hostname.split(".")[0]}`);
+  console.log(
+    apply ? "MODE: APPLY\n" : "MODE: dry run (pass --apply to write)\n",
+  );
+
+  const { data: existing } = await db
+    .from("restaurants")
+    .select("id")
+    .eq("slug", SLUG)
+    .maybeSingle();
+  if (existing) {
+    const rid = existing.id;
+    const { data: cats, error: catErr } = await db
+      .from("categories")
+      .select("id, name, display_order")
+      .eq("restaurant_id", rid)
+      .order("display_order");
+    must(catErr, "categories");
+    const { data: owner, error: ownErr } = await db
+      .from("restaurant_users")
+      .select("user_id")
+      .eq("restaurant_id", rid)
+      .eq("role", "owner")
+      .limit(1)
+      .single();
+    must(ownErr, "owner");
+    const news = MENU.filter((c) => !cats!.some((x) => x.name === c.name));
+    console.log(
+      `"${SLUG}" already exists (${rid}): ${cats!.map((c) => `${c.display_order} ${c.name}`).join(", ")}`,
+    );
+    console.log(
+      news.length > 0
+        ? `To add: ${news.map((c) => `${c.name} (${c.dishes.map((d) => d.name).join(", ")})`).join("; ")}`
+        : "Nothing to add.",
+    );
+    if (!apply) return;
+    for (const c of news) {
+      // Right after the category it follows in MENU, moving later ones down.
+      const before = MENU[MENU.indexOf(c) - 1]?.name;
+      const at = (cats!.find((x) => x.name === before)?.display_order ?? 0) + 1;
+      for (const x of cats!.filter((x) => x.display_order >= at)) {
+        x.display_order += 1;
+        must(
+          (
+            await db
+              .from("categories")
+              .update({ display_order: x.display_order })
+              .eq("id", x.id)
+          ).error,
+          "move category",
+        );
+      }
+      await addCategories(db, rid, owner!.user_id, [c], at);
+      console.log(`Added ${c.name}`);
+    }
+    return;
+  }
+
+  // Find the owner. listUsers pages; the account count is small.
+  let ownerId: string | undefined;
+  for (let page = 1; !ownerId && page <= 20; page++) {
+    const { data, error } = await db.auth.admin.listUsers({
+      page,
+      perPage: 200,
+    });
+    if (error) throw error;
+    ownerId = data.users.find((u) => u.email?.toLowerCase() === ownerEmail)?.id;
+    if (data.users.length < 200) break;
+  }
+  if (!ownerId) {
+    console.error(`No Tableside account with the email ${ownerEmail}.`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const dishCount = MENU.reduce((n, c) => n + c.dishes.length, 0);
+  console.log(`${NAME} (/r/${SLUG}), owner ${ownerEmail}`);
+  console.log(
+    `${MENU.length} categories, ${dishCount} dishes, ${TABLES.length} tables`,
+  );
+  for (const c of MENU) {
+    console.log(`  ${c.name}`);
+    for (const d of c.dishes) {
+      const tags = [
+        d.vegan ? "vegan" : d.vegetarian ? "veg" : null,
+        d.spice && d.spice !== "none" ? d.spice : null,
+        ...(d.allergens ?? []),
+      ].filter(Boolean);
+      console.log(`    $${d.price}  ${d.name}  [${tags.join(", ")}]`);
+    }
+  }
+  if (!apply) return;
+
+  const { data: restaurant, error: rErr } = await db
+    .from("restaurants")
+    .insert({ name: NAME, slug: SLUG, description: DESCRIPTION })
+    .select("id")
+    .single();
+  if (rErr || !restaurant) throw rErr ?? new Error("restaurant insert");
+  const rid = restaurant.id;
+
+  must(
+    (await db.from("restaurant_settings").insert({ restaurant_id: rid })).error,
+    "settings",
+  );
+  must(
+    (
+      await db
+        .from("restaurant_users")
+        .insert({ restaurant_id: rid, user_id: ownerId, role: "owner" })
+    ).error,
+    "owner",
+  );
+
+  await addCategories(db, rid, ownerId, MENU, 1);
 
   must(
     (

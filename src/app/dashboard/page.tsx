@@ -56,7 +56,7 @@ function StatCard({
       <p
         className={cn(
           "type-label",
-          mist ? "text-secondary-foreground/70" : "text-muted-foreground",
+          mist ? "text-secondary-foreground" : "text-muted-foreground",
         )}
       >
         {label}
@@ -73,7 +73,7 @@ function StatCard({
         <p
           className={cn(
             "type-caption mt-1",
-            mist ? "text-secondary-foreground/70" : "text-muted-foreground",
+            mist ? "text-secondary-foreground" : "text-muted-foreground",
           )}
         >
           {detail}
@@ -149,7 +149,9 @@ export default async function DashboardOverviewPage() {
           label: "Not taking orders",
           tone: "bg-warning-bg text-warning",
         }
-      : { label: "Open for orders", tone: "bg-success-bg text-success" };
+      : overview.menuItems === 0 || overview.tables === 0
+        ? { label: "Setting up", tone: "bg-info-bg text-info" }
+        : { label: "Open for orders", tone: "bg-success-bg text-success" };
 
   // Only things someone should act on, each linking to where they act.
   const attention = [
@@ -229,6 +231,54 @@ export default async function DashboardOverviewPage() {
     },
   ];
   const setupDone = setup.filter((step) => step.done).length;
+  // Without a dish and a table no guest can order, so setting up is the
+  // whole job: it leads the page. After that it moves to the side.
+  const canOpen = overview.menuItems > 0 && overview.tables > 0;
+  const gettingReady = setupDone < setup.length && (
+    <section aria-labelledby="setup-heading" className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="setup-heading" className="type-heading">
+          Getting ready
+        </h2>
+        <Badge variant="secondary">
+          {setupDone} of {setup.length}
+        </Badge>
+      </div>
+      <ol className="bg-card shadow-card flex flex-col rounded-xl border p-2">
+        {setup.map((step) => (
+          <li key={step.label}>
+            <Link
+              href={step.href}
+              className="hover:bg-muted focus-visible:ring-ring/50 flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors focus-visible:ring-3 focus-visible:outline-none"
+            >
+              {step.done ? (
+                <CircleCheck
+                  className="text-primary size-5 shrink-0"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Circle
+                  className="text-muted-foreground size-5 shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              <span
+                className={cn(
+                  "type-body-sm flex-1",
+                  step.done && "text-muted-foreground line-through",
+                )}
+              >
+                {step.label}
+              </span>
+              <span className="sr-only">
+                {step.done ? "(done)" : "(to do)"}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -252,6 +302,8 @@ export default async function DashboardOverviewPage() {
           {serviceState.label}
         </span>
       </div>
+
+      {!canOpen && gettingReady}
 
       {/* Above "needs attention" on purpose: everything in that list is a
           task, while this is a person sitting at a table waiting. */}
@@ -477,54 +529,7 @@ export default async function DashboardOverviewPage() {
         </section>
 
         <div className="flex flex-col gap-8">
-          {setupDone < setup.length && (
-            <section
-              aria-labelledby="setup-heading"
-              className="flex flex-col gap-3"
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 id="setup-heading" className="type-heading">
-                  Getting ready
-                </h2>
-                <Badge variant="secondary">
-                  {setupDone} of {setup.length}
-                </Badge>
-              </div>
-              <ol className="bg-accent text-accent-foreground flex flex-col rounded-xl p-2">
-                {setup.map((step) => (
-                  <li key={step.label}>
-                    <Link
-                      href={step.href}
-                      className="hover:bg-accent-hover focus-visible:ring-ring/50 flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors focus-visible:ring-3 focus-visible:outline-none"
-                    >
-                      {step.done ? (
-                        <CircleCheck
-                          className="text-primary size-5 shrink-0"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Circle
-                          className="text-accent-foreground/50 size-5 shrink-0"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span
-                        className={cn(
-                          "type-body-sm flex-1",
-                          step.done && "text-accent-foreground/60 line-through",
-                        )}
-                      >
-                        {step.label}
-                      </span>
-                      <span className="sr-only">
-                        {step.done ? "(done)" : "(to do)"}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
+          {canOpen && gettingReady}
 
           <section
             aria-labelledby="actions-heading"

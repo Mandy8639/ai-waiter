@@ -1,3 +1,4 @@
+import { byTableNumber } from "@/lib/tables/bulk-core";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -111,7 +112,6 @@ export default async function ReservationsPage() {
         )
         .eq("restaurant_id", restaurant.id)
         .eq("is_active", true)
-        .order("table_number", { ascending: true })
     : {
         data: [] as {
           id: string;
@@ -122,6 +122,7 @@ export default async function ReservationsPage() {
   // A pickup counter can't be reserved (refuse_reservation_on_counter()).
   const allTables = (activeTables ?? [])
     .filter((t) => (t as { kind?: string }).kind !== "counter")
+    .sort(byTableNumber)
     .map((t) => ({
       id: t.id,
       label: t.display_name || `Table ${t.table_number}`,

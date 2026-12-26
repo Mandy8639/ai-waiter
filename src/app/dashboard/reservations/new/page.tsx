@@ -1,3 +1,4 @@
+import { byTableNumber } from "@/lib/tables/bulk-core";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReservationForm } from "@/components/reservations/reservation-form";
 import { createClient } from "@/lib/supabase/server";
@@ -19,8 +20,9 @@ export default async function NewReservationPage() {
       "id, table_number, display_name, kind" as "id, table_number, display_name",
     )
     .eq("restaurant_id", restaurant.id)
-    .eq("is_active", true)
-    .order("table_number");
+    .eq("is_active", true);
+
+  tables?.sort(byTableNumber);
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">

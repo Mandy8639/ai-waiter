@@ -148,7 +148,7 @@ export default async function MenuPage() {
           </p>
         </div>
         {canManage && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/*
               Offered alongside manual entry rather than instead of it: a
               restaurant with 150 items should not type them all in, and a
@@ -238,13 +238,11 @@ export default async function MenuPage() {
       {!menuItems || menuItems.length === 0 ? (
         <EmptyState
           title="No menu items yet"
-          description={
-            categories && categories.length > 0
-              ? "Add your first dish to get started."
-              : "Create a category first, then add dishes to it."
-          }
-          actionHref={canManage ? "/dashboard/menu/new" : undefined}
-          actionLabel={canManage ? "New menu item" : undefined}
+          description="Take a photo of your printed menu and we'll read the dishes and prices. You check everything before it's added."
+          actionHref={canManage ? "/dashboard/menu/import" : undefined}
+          actionLabel={canManage ? "Import from photos" : undefined}
+          secondaryHref="/dashboard/menu/new"
+          secondaryLabel="Type a dish in"
         />
       ) : (
         <div className="overflow-x-auto rounded-md border">

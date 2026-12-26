@@ -13,11 +13,15 @@ export function EmptyState({
   description,
   actionHref,
   actionLabel,
+  secondaryHref,
+  secondaryLabel,
 }: {
   title: string;
   description: string;
   actionHref?: string;
   actionLabel?: string;
+  secondaryHref?: string;
+  secondaryLabel?: string;
 }) {
   return (
     <Card>
@@ -26,13 +30,21 @@ export function EmptyState({
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       {actionHref && actionLabel && (
-        <CardContent className="flex justify-center">
+        <CardContent className="flex flex-wrap justify-center gap-2">
           <Link
             href={actionHref}
             className={buttonVariants({ variant: "default" })}
           >
             {actionLabel}
           </Link>
+          {secondaryHref && secondaryLabel && (
+            <Link
+              href={secondaryHref}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              {secondaryLabel}
+            </Link>
+          )}
         </CardContent>
       )}
     </Card>

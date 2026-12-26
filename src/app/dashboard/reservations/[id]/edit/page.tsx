@@ -1,3 +1,4 @@
+import { byTableNumber } from "@/lib/tables/bulk-core";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReservationForm } from "@/components/reservations/reservation-form";
@@ -48,8 +49,9 @@ export default async function EditReservationPage({
           )
           .eq("restaurant_id", restaurant.id)
           .eq("is_active", true)
-          .order("table_number")
       : { data: null };
+
+  tables?.sort(byTableNumber);
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">

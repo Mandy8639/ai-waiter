@@ -6,7 +6,13 @@ import { DeleteButton } from "@/components/dashboard/delete-button";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { createClient } from "@/lib/supabase/server";
 import { requireCurrentRestaurant } from "@/lib/restaurants/require-current-restaurant";
-import { deleteTable, toggleTableActive } from "@/lib/tables/actions";
+import {
+  createTableRange,
+  deleteTable,
+  toggleTableActive,
+} from "@/lib/tables/actions";
+import { byTableNumber } from "@/lib/tables/bulk-core";
+import { TableRangeForm } from "@/components/tables/table-range-form";
 
 export const metadata = {
   title: "Tables — Tableside",
@@ -22,8 +28,8 @@ export default async function TablesPage() {
     .select(
       "id, table_number, display_name, is_active, kind" as "id, table_number, display_name, is_active",
     )
-    .eq("restaurant_id", restaurant.id)
-    .order("table_number");
+    .eq("restaurant_id", restaurant.id);
+  tables?.sort(byTableNumber);
 
   const canManage =
     restaurant.role === "owner" || restaurant.role === "manager";
@@ -58,7 +64,21 @@ export default async function TablesPage() {
         </div>
       </div>
 
-      {!tables || tables.length === 0 ? (
+      {tables?.length === 0 && canManage ? (
+        <Card className="mx-auto w-full max-w-md">
+          <CardContent className="flex flex-col gap-4 py-2">
+            <div className="flex flex-col gap-1">
+              <h2 className="font-medium">Add your tables</h2>
+              <p className="text-muted-foreground text-sm">
+                Each gets its own QR code. You can print them all at once next.
+              </p>
+            </div>
+            <TableRangeForm
+              action={createTableRange.bind(null, restaurant.id)}
+            />
+          </CardContent>
+        </Card>
+      ) : !tables || tables.length === 0 ? (
         <EmptyState
           title="No tables yet"
           description="Add your first table to get started."

@@ -992,7 +992,12 @@ export function KitchenBoard({
         snaps a column at a time — each column is its own panel, so a partly
         visible next column reads as "there's more", not as clipping.
       */}
-      <div className="-mx-4 flex flex-1 snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:snap-none sm:px-0">
+      <div
+        role="region"
+        aria-label="Orders by status"
+        tabIndex={0}
+        className="focus-visible:ring-ring/50 -mx-4 flex flex-1 snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 focus-visible:ring-3 focus-visible:outline-none sm:mx-0 sm:snap-none sm:px-0"
+      >
         {BOARD_COLUMNS.map((status) => {
           const columnOrders = orderColumn(
             visibleOrders.filter((o) => o.status === status),
