@@ -9,8 +9,9 @@ const delay = (ms: number) => ({ "--mk-delay": `${ms}ms` }) as CSSProperties;
  * The hero's thesis in one picture: a guest asks on their phone, and the
  * answer becomes a ticket in the kitchen. Static markup with CSS-only
  * staging (mk-rise / mk-print), so it costs no JavaScript and shows in
- * full for anyone who prefers reduced motion. Example dishes from the
- * fictional demo restaurant.
+ * full for anyone who prefers reduced motion. Every dish and claim here is
+ * on the demo restaurant's own menu (scripts/create-demo-restaurant.ts):
+ * an owner who taps "Try the live demo" next must be able to order it.
  *
  * It stands on a warm "pass" panel with two plated dishes from that
  * restaurant (public/marketing/dishes, copied from its menu so the home
@@ -20,7 +21,7 @@ export function HeroStage() {
   return (
     <PlayWhenVisible
       className="relative mx-auto w-full max-w-[34rem] pt-6 pb-44 sm:pb-36 lg:pb-24"
-      aria-label="Example: a guest asks if the paneer is Jain and how spicy it is, a dish with nuts is held for confirmation, and the order prints in the kitchen"
+      aria-label="Example: a guest asks if the coconut curry is vegan and how spicy it is, a dish with nuts is held because of their allergy, and the order prints in the kitchen with the allergy on it"
       role="img"
     >
       {/* The pass: a warm field the scene stands on. */}
@@ -88,20 +89,20 @@ export function HeroStage() {
               className="mk-rise bg-primary text-primary-foreground ml-auto max-w-[80%] rounded-2xl rounded-br-md px-3.5 py-2"
               style={delay(200)}
             >
-              Is the paneer Jain? And kitna spicy hai?
+              Is the coconut curry vegan? And kitna spicy hai?
             </p>
             <p
               className="mk-rise bg-ai-soft text-ai-foreground max-w-[88%] rounded-2xl rounded-bl-md px-3.5 py-2.5"
               style={delay(800)}
             >
-              The Paneer Tikka can be made Jain — no onion or garlic — and
-              it&apos;s medium spicy, about a 2 out of 5. Want it Jain?
+              Yes, the menu lists the Coconut Vegetable Curry as vegan, and
+              it&apos;s mild. Want one?
             </p>
             <p
               className="mk-rise bg-primary text-primary-foreground ml-auto max-w-[80%] rounded-2xl rounded-br-md px-3.5 py-2"
               style={delay(1500)}
             >
-              Yes, Jain please. And the cashew curry.
+              Yes please. And the cashew curry. I&apos;m allergic to nuts.
             </p>
             <div
               className="mk-rise bg-card text-card-foreground max-w-[88%] rounded-2xl rounded-bl-md border px-3.5 py-2.5"
@@ -111,14 +112,14 @@ export function HeroStage() {
                 Held for your confirmation
               </span>
               The Cashew Curry contains tree nuts, as listed on the menu, so I
-              haven&apos;t added it. The Paneer Tikka is going ahead — say the
-              word if you&apos;d like the curry anyway.
+              haven&apos;t added it. Something else instead?
             </div>
             <p
               className="mk-rise bg-ai-soft text-ai-foreground max-w-[88%] rounded-2xl rounded-bl-md px-3.5 py-2"
               style={delay(2700)}
             >
-              Done: Paneer Tikka, Jain. On the fire · ~8 min.
+              Order #142 is in, and your allergy is on the kitchen&apos;s
+              ticket.
             </p>
           </div>
         </div>
@@ -130,8 +131,8 @@ export function HeroStage() {
         table="TABLE 7"
         orderNumber={142}
         time="7:42 PM"
-        lines={[{ qty: 1, name: "Paneer tikka", note: "Jain" }]}
-        footer="— sent by the Chef —"
+        lines={[{ qty: 1, name: "Coconut veg curry" }]}
+        footer="ALLERGY: TREE NUTS"
       />
     </PlayWhenVisible>
   );

@@ -24,7 +24,7 @@ export async function getOrderEta(order: OrderView): Promise<PrepEstimate> {
     getKitchenStatus(order.restaurantId),
   ]);
 
-  return estimateOrderPrep({
+  const estimate = estimateOrderPrep({
     itemPrepMinutes: order.items.map((i) => i.prepMinutes),
     status: order.status,
     placedAt: order.createdAt,
@@ -32,4 +32,7 @@ export async function getOrderEta(order: OrderView): Promise<PrepEstimate> {
     ordersAhead: queue?.orders_ahead ?? 0,
     busyExtraMinutes: kitchen.extraMinutes,
   });
+  // A pickup order is cooked for its time. Placed at noon for 7pm, it isn't
+  // late at 12:30.
+  return order.pickup ? { ...estimate, runningLate: false } : estimate;
 }

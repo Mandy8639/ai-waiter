@@ -56,7 +56,7 @@ const STEPS = [
   },
   {
     title: "They ask, and the waiter answers",
-    body: "What's Jain, what's mild, what has nuts, kitna spicy hai, how long it takes. Answers come from your menu, never from a guess.",
+    body: "What's vegetarian, what's mild, what has nuts, kitna spicy hai, how long it takes. Answers come from your menu, never from a guess.",
   },
   {
     title: "The order reaches your kitchen",
@@ -77,7 +77,7 @@ const FEATURES = [
   {
     icon: ShieldCheck,
     title: "Careful with allergies",
-    body: "Allergens are shown as you list them. A dish that conflicts with a guest's allergy is held until they confirm.",
+    body: "A dish that conflicts with a guest's allergy is held until they confirm, and an allergy they mention to the waiter is printed on the kitchen's ticket.",
   },
   {
     icon: ChefHat,
@@ -124,11 +124,11 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "What are the automations?",
-    a: "The work after the order: remembering guests, welcome rewards and loyalty points, review asks with same-night alerts on low feedback, reservation reminders, kitchen-delay updates to waiting tables, and a Monday digest for you. All built into Tableside, all included for Founding Table restaurants.",
+    a: "The work after the order: remembering guests, welcome rewards and loyalty points, review asks with same-night alerts on low feedback, reservation reminders, late-order alerts for your kitchen with an honest update for the guest, and a Monday digest for you. All built into Tableside, all included for Founding Table restaurants.",
   },
   {
     q: "What languages does the waiter answer in?",
-    a: 'English, Hindi and Hinglish today — including questions like "Is this Jain?" and "Kitna spicy hai?" Answers always come from your menu.',
+    a: 'English, Hindi and Hinglish today, including questions like "Kitna spicy hai?" Answers always come from your menu: if you haven\'t written that a dish can be made Jain, the waiter says so and points the guest to your staff.',
   },
   {
     q: "Do guests pay at the table?",
@@ -174,8 +174,8 @@ export default function Home() {
               </Link>
             </div>
             <p className="text-muted-foreground text-sm">
-              Free to start · No commission on your orders · No app for guests,
-              no POS switch for you
+              First month free · Then from $19 a month plus 1% of card payments
+              · No app for guests
             </p>
           </div>
           <HeroStage />
@@ -226,6 +226,7 @@ export default function Home() {
               {[
                 "Answers only from the dishes, ingredients and allergens you entered.",
                 "Holds a dish that conflicts with a guest's allergy until they say yes.",
+                "Puts the allergy on the kitchen's ticket, in the guest's own words.",
                 "You review everything it knows before a single guest sees it.",
               ].map((point) => (
                 <li key={point} className="flex gap-3">
@@ -331,7 +332,7 @@ export default function Home() {
                 { qty: 2, name: "Garlic naan" },
                 { qty: 1, name: "Mango lassi" },
               ]}
-              footer="— allergy: tree nuts —"
+              footer="ALLERGY: TREE NUTS"
             />
           </div>
           <div className="flex flex-col gap-8">

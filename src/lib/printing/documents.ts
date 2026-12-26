@@ -1,3 +1,4 @@
+import { isAllergyNote } from "@/lib/orders/is-allergy-note";
 import { formatMoney } from "@/lib/orders/format";
 import { SPICE_LABELS, ticketTime } from "@/lib/kitchen/ticket-core";
 import type { DocLine, PrintDoc } from "./star-commands";
@@ -112,6 +113,15 @@ export function kitchenTicketDoc(
   );
   lines.push({ kind: "rule" });
 
+  // Above the dishes, not under them: read before cooking starts. One line
+  // per line of the note, since a printed row can't hold a line break.
+  const allergy = isAllergyNote(order.customerNote);
+  if (allergy) {
+    for (const row of (order.customerNote ?? "").split("\n"))
+      lines.push(text(row, { bold: true }));
+    lines.push({ kind: "rule" });
+  }
+
   for (const item of items) {
     lines.push(text(`${item.quantity} x ${item.itemName}`, { bold: true }));
     for (const modifier of item.modifiers) lines.push(text(`   + ${modifier}`));
@@ -123,7 +133,7 @@ export function kitchenTicketDoc(
       lines.push(text(`   FREE — welcome code ${item.rewardCode}`));
   }
 
-  if (order.customerNote) {
+  if (order.customerNote && !allergy) {
     lines.push({ kind: "rule" });
     lines.push(text(`Note: ${order.customerNote}`, { bold: true }));
   }

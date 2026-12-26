@@ -13,7 +13,7 @@ test("home page loads and identifies Tableside", async ({ page }) => {
 
 for (const [path, heading] of [
   ["/features", /Everything Tableside does/],
-  ["/pricing", /Free to use/],
+  ["/pricing", /Free for a month/],
   ["/demo", /Be the guest/],
 ] as const) {
   test(`${path} renders its marketing page`, async ({ page }) => {

@@ -19,6 +19,10 @@ vi.mock("@/lib/pos/clover/deliver", () => ({
   scheduleCloverDelivery: vi.fn(),
 }));
 
+vi.mock("@/lib/orders/allergy-note-queries", () => ({
+  getSessionAllergyNote: async () => null,
+}));
+
 const pickupRpc = vi.fn();
 vi.mock("@/lib/pickup/queries", () => ({
   pickupRpc: async () => pickupRpc,

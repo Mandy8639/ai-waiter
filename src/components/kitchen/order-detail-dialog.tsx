@@ -1,5 +1,6 @@
 "use client";
 
+import { OrderNote } from "@/components/kitchen/order-note";
 import { useEffect, useState, useTransition } from "react";
 import { Printer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -176,12 +177,7 @@ export function OrderDetailDialog({
                 />
               )}
 
-              {order.customerNote && (
-                <div className="bg-muted rounded-md p-2">
-                  <p className="text-xs font-medium">Customer note</p>
-                  <p>{order.customerNote}</p>
-                </div>
-              )}
+              {order.customerNote && <OrderNote note={order.customerNote} />}
 
               <div>
                 <p className="mb-1.5 text-xs font-medium">Status history</p>

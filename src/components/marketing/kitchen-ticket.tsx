@@ -41,7 +41,7 @@ export function KitchenTicket({
         role="img"
         aria-label={`Example kitchen ticket for ${table}: ${lines
           .map((l) => `${l.qty} ${l.name}`)
-          .join(", ")}`}
+          .join(", ")}${footer ? `. ${footer}` : ""}`}
       >
         <div className="flex items-baseline justify-between">
           <span className="text-base font-semibold tracking-tight">
@@ -70,7 +70,16 @@ export function KitchenTicket({
         {footer ? (
           <>
             <hr className="mk-ticket-rule my-3" />
-            <p className="text-center opacity-70">{footer}</p>
+            <p
+              className={cn(
+                "text-center",
+                footer.startsWith("ALLERGY")
+                  ? "border-2 border-current py-1 font-semibold"
+                  : "opacity-70",
+              )}
+            >
+              {footer}
+            </p>
           </>
         ) : null}
       </div>

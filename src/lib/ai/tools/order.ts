@@ -15,6 +15,8 @@ import {
   checkOrderConfirmation,
   type PendingConfirmation,
 } from "./order-confirmation";
+import { isAllergyNote } from "@/lib/orders/is-allergy-note";
+import { getSessionAllergyNote } from "@/lib/orders/allergy-note-queries";
 import type { ToolContext, ToolDefinition, ToolResult } from "./types";
 import {
   requestOrderConfirmationSchema,
@@ -170,7 +172,10 @@ async function submitOrderTool(
 
   // The number is what a guest and the kitchen call it. orderId is for the
   // app (the confirmation page); shown to a guest it reads as gibberish.
-  const placed = result.orderId ? await getOrderById(result.orderId) : null;
+  const [placed, allergy] = await Promise.all([
+    result.orderId ? getOrderById(result.orderId) : null,
+    getSessionAllergyNote(context.customerSessionId),
+  ]);
   return {
     ok: true,
     data: {
@@ -180,6 +185,11 @@ async function submitOrderTool(
       // the price guard doesn't replace a placed order's reply.
       total: placed?.total ?? null,
       currency: placed?.currency ?? null,
+      // Read back from the saved order, not assumed: a restaurant that has
+      // turned customer notes off doesn't get it, and the guest must know.
+      ...(allergy
+        ? { allergyOnKitchenTicket: isAllergyNote(placed?.customerNote) }
+        : {}),
     },
   };
 }
@@ -230,6 +240,9 @@ async function getOrderStatus(
       // Say this only if it helps ("there are two orders ahead of yours").
       // Never as a reason the customer should feel rushed.
       ordersAheadInKitchen: estimate.ordersAhead,
+      // True once it's well past the time given. Then apologise; don't
+      // repeat an estimate that has already been missed.
+      runningLate: estimate.runningLate ?? false,
       items: mostRecent.items.map((i) => ({
         name: i.itemName,
         quantity: i.quantity,

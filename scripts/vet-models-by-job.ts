@@ -3,6 +3,7 @@
  *
  *   npx tsx --env-file=.env.local scripts/vet-models-by-job.ts <job>
  *     job = waiter | vision | suggestion
+ *   Add model ids after the job to vet only those.
  *
  * Three jobs, three different requirements, three different shortlists.
  * The waiter holds a conversation and must call tools; the reader takes a
@@ -449,7 +450,12 @@ async function main() {
     return;
   }
 
-  const models = await candidates(job);
+  // Named models only, so a shortlist can be vetted in parallel instead of
+  // waiting on every slow free model in turn.
+  const only = process.argv.slice(3);
+  const models = (await candidates(job)).filter(
+    (m) => only.length === 0 || only.includes(m),
+  );
   console.log(`JOB: ${job} — ${models.length} free candidates\n`);
 
   const passed: Array<{ model: string; ms: number; detail: string }> = [];

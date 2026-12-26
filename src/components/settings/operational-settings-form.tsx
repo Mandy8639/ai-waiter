@@ -97,7 +97,7 @@ export function OperationalSettingsForm({
       <Toggle
         id="allowCustomerNotes"
         label="Kitchen notes from diners"
-        description="Lets diners add a note to a dish or an order, such as “no onions”."
+        description="Lets diners add a note to a dish or an order, such as “no onions”. Keep this on: it also carries an allergy a diner tells the AI waiter onto your kitchen ticket."
         defaultChecked={defaultValues.allowCustomerNotes}
         disabled={readOnly}
       />

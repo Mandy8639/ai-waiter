@@ -107,11 +107,21 @@ export function resolveModels(input: {
       : cleaned;
   };
 
+  // Free models are withdrawn without notice: on 2026-12-26 both models
+  // saved for drafts had been, and drafting had no way back. OpenRouter
+  // skips a model it no longer has, so a free-only job keeps the built-in
+  // list behind the chosen one. Never for a job that may be paid: there
+  // the chosen list is the whole decision.
+  const withBackups = (chosen: string[]) =>
+    input.freeOnly
+      ? cleanModelList([...chosen, ...usable(input.defaults)])
+      : chosen;
+
   const saved = input.savedApplies ? usable(input.saved) : [];
-  if (saved.length > 0) return { models: saved, source: "saved" };
+  if (saved.length > 0) return { models: withBackups(saved), source: "saved" };
 
   const env = usable(input.env);
-  if (env.length > 0) return { models: env, source: "env" };
+  if (env.length > 0) return { models: withBackups(env), source: "env" };
 
   return { models: usable(input.defaults), source: "default" };
 }

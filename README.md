@@ -15,8 +15,8 @@ redirects its pages there (its `/api/` addresses still answer in place; see
 
 Built since: **payments** — Stripe Connect onboarding per restaurant, card checkout for a single
 order or a whole table's tab, tips, cash recorded by staff, refunds, receipts, and three platform
-plans (Starter free at 1%, Standard $49/mo at 0.5%, Pro $149/mo at 0.25%) billed by Stripe
-subscription; a **customer-facing order tracker**; **kitchen alerts** that keep sounding until an
+plans (Starter $19/mo + 1% of card payments, Standard $49/mo + 0.5%, Pro $149/mo + 0.25%, first
+month free) billed by Stripe subscription; a **customer-facing order tracker**; **kitchen alerts** that keep sounding until an
 order is accepted; per-line **spice preferences and kitchen notes**; **preparation-time estimates**;
 and **POS connections** for Square (menu import, diner payments, Square Terminal and sync) and
 Clover (menu import and orders on the register), on the seam any connector plugs into (see
@@ -50,7 +50,7 @@ restaurant lose its last owner); kitchen ticket splitting and merging, where one
 fire as several independent tickets or several orders can share one, and the customer's status is
 derived as the least-advanced ticket so they are never told "served" early; and reservations
 (`/dashboard/reservations` — staff-entered bookings against a specific table, with 90-minute
-double-booking prevention and a confirmed → seated → completed lifecycle). Over 4,300 automated
+double-booking prevention and a confirmed → seated → completed lifecycle). Over 4,400 automated
 tests, run by CI on every push. See
 [`docs/architecture.md`](docs/architecture.md) for the target architecture and what's actually
 implemented today versus planned, and [`docs/ai.md`](docs/ai.md) for the AI waiter's design.
@@ -63,8 +63,11 @@ for the full breakdown), and a live AI conversation has since completed successf
 model provider. One thing remains genuinely open there, and it is not an application bug: Supabase
 Realtime `postgres_changes` `INSERT` delivery to anonymous-auth connections is a platform-side
 issue under Supabase support investigation (ticket SU-452145). It has no impact on any
-customer-facing code path — the kitchen display carries a polling fallback for exactly this. The
-AI waiter has still never been exercised against the Anthropic provider, only OpenRouter.
+customer-facing code path — the kitchen display carries a polling fallback for exactly this.
+
+**How good is the waiter?** On 19 December 2026 it finished 67 of 70 scripted diner visits correctly
+(95.7%) on Claude Opus 5, the model production runs. The three failures and how each visit is judged
+are in [`evals/README.md`](evals/README.md).
 
 ## Technology stack
 
@@ -73,7 +76,7 @@ AI waiter has still never been exercised against the Anthropic provider, only Op
 - **Backend:** Next.js server-side (route handlers, server actions)
 - **Database:** Supabase PostgreSQL — schema + RLS implemented, see [`docs/database.md`](docs/database.md)
 - **Auth:** Supabase Auth — email/password login, signup, session handling, and role checks implemented
-- **Storage:** Supabase Storage _(not wired up yet)_
+- **Storage:** Supabase Storage — dish photos and hero videos
 - **Realtime:** Supabase Realtime — kitchen display + customer order status (implemented, Batch 6)
 - **QR codes:** `qrcode` (local generation, no third-party service)
 - **Validation:** Zod
@@ -251,7 +254,7 @@ npm test          # unit tests + DB/RLS integration tests (Vitest)
 npm run test:e2e  # end-to-end smoke test (Playwright)
 ```
 
-`npm test` runs 1,301 tests across 91 files: unit tests (including Zod schema validation for every dashboard/cart
+`npm test` runs over 4,400 tests across about 350 files: unit tests (including Zod schema validation for every dashboard/cart
 form, the AI tool schemas/surface, and the AI tool-calling loop) plus `tests/integration/db/` —
 tenant isolation, cross-tenant foreign key rejection, role-based authorization, constraint
 enforcement, QR token lifecycle, customer session/cart isolation (cross-restaurant, cross-table,

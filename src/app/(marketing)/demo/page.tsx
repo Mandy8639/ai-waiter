@@ -21,7 +21,7 @@ const TRY_ASKING = [
   "Something filling, not too spicy?",
   "What can I eat with a nut allergy?",
   "What's vegetarian and ready quickly?",
-  "What goes well with the short rib?",
+  "Coconut curry kitna spicy hai?",
 ];
 
 /**
@@ -58,19 +58,27 @@ export default async function DemoPage() {
         <div className="grid items-start gap-12 lg:grid-cols-[1fr_1fr]">
           <div className="bg-card flex min-w-0 flex-col items-center gap-6 rounded-3xl border p-6 text-center sm:p-10">
             <h2 id="demo-heading" className="mk-display text-4xl">
-              {live ? "Scan, or tap to open" : "The demo is being set up"}
+              {live ? (
+                <>
+                  <span className="lg:hidden">Open the demo</span>
+                  <span className="hidden lg:inline">Scan, or tap to open</span>
+                </>
+              ) : (
+                "The demo is being set up"
+              )}
             </h2>
             {qr ? (
               <>
+                {/* Only on a big screen: a phone can't scan itself. */}
                 {/* eslint-disable-next-line @next/next/no-img-element -- a generated data URL */}
                 <img
                   src={qr}
                   alt="QR code that opens the Lantern Table demo menu"
                   width={208}
                   height={208}
-                  className="h-auto max-w-full rounded-xl border bg-white p-2"
+                  className="hidden h-auto max-w-full rounded-xl border bg-white p-2 lg:block"
                 />
-                <p className="text-muted-foreground text-sm">
+                <p className="text-muted-foreground hidden text-sm lg:block">
                   Point your phone&apos;s camera at the code, just like a guest
                   at the table.
                 </p>
@@ -114,7 +122,8 @@ export default async function DemoPage() {
               ))}
             </ul>
             <p className="text-muted-foreground text-sm">
-              Then add something to your order and watch it reach the kitchen.
+              Tell it about an allergy, then order something that has it, and
+              see what happens.
             </p>
           </div>
         </div>

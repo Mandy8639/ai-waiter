@@ -124,7 +124,9 @@ const defaultModelsByProvider: Record<AiProviderName, string[]> = {
  * attempt.
  */
 export const DEFAULT_VISION_MODELS = [
-  "dots-studio/dots-3-note-preview:free",
+  // Re-vetted 2026-12-26: dots-3 is gone (404). particle-1 read 12/12
+  // prices in 3.1 s and invented none.
+  "particle-ai/particle-1:free",
   "nvidia/nemotron-3.5-super-vl:free",
   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
 ];
@@ -161,9 +163,14 @@ export const DEFAULT_SUGGESTION_MODELS = [
   // three returned 25/25 with descriptions (25 s, 36 s, 54 s). OpenRouter
   // now refuses more than three models per request (model-list.ts).
   // nano-omni dropped (answered nothing); glm-5.2 is no longer free.
-  "dots-studio/dots-3-note-preview:free",
-  "cohere/north-mini-code:free",
-  "nvidia/nemotron-3-super-120b-a12b:free",
+  //
+  // Re-vetted 2026-12-26: all three of October's models had been withdrawn
+  // (404), so suggestions had been failing outright. nano-omni is back:
+  // 5/5 dishes in 3.1 s. super-vl was too busy to finish that probe; it is
+  // the backup because it passes the staff assistant's daily check, which
+  // uses this list too.
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "nvidia/nemotron-3.5-super-vl:free",
 ];
 
 /** The waiter's built-in list for the configured provider, before AI_MODEL or /admin (src/lib/ai/model-settings.ts). */
