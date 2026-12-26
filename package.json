@@ -90,5 +90,13 @@
     "tsx": "^4.23.12",
     "typescript": "^5",
     "vitest": "^4.1.11"
+  },
+  "overrides": {
+    "@stripe/terminal-js": {
+      "ws": "6.2.7"
+    },
+    "@capacitor/cli": {
+      "tar": "^8.0.2"
+    }
   }
 }
