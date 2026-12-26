@@ -7,6 +7,7 @@ import { authorizeRestaurantAction } from "@/lib/restaurants/authorize";
 import { toFriendlyError } from "@/lib/errors/database-error";
 import { emptyToUndefined, toBoolean } from "@/lib/forms/form-data";
 import { tableSchema } from "./schema";
+import { tableRangeSchema, tablesToCreate } from "./bulk-core";
 
 export interface TableFormState {
   error?: string;
@@ -55,6 +56,59 @@ export async function createTable(
       };
     }
     return { error: toFriendlyError(error, "table") };
+  }
+
+  revalidatePath("/dashboard/tables");
+  redirect("/dashboard/tables");
+}
+
+/** Tables 1 to 14 in one go. Numbers that already exist are left alone. */
+export async function createTableRange(
+  restaurantId: string,
+  _prevState: TableFormState,
+  formData: FormData,
+): Promise<TableFormState> {
+  const auth = await authorizeRestaurantAction(restaurantId, [
+    "owner",
+    "manager",
+  ]);
+  if (!auth.ok) return { error: auth.error };
+
+  const parsed = tableRangeSchema.safeParse({
+    from: formData.get("from"),
+    to: formData.get("to"),
+  });
+  if (!parsed.success)
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+
+  const { data: existing, error: readError } = await auth.context.supabase
+    .from("tables")
+    .select("table_number")
+    .eq("restaurant_id", restaurantId);
+  if (readError) return { error: toFriendlyError(readError, "table") };
+
+  const numbers = tablesToCreate(
+    parsed.data,
+    existing.map((t) => t.table_number),
+  );
+  if (numbers.length === 0)
+    return { error: "You already have all of those tables." };
+
+  // One statement, so it's all of them or none.
+  const { error } = await auth.context.supabase.from("tables").insert(
+    numbers.map((table_number) => ({
+      restaurant_id: restaurantId,
+      table_number,
+      is_active: true,
+    })),
+  );
+  if (error) {
+    return {
+      error:
+        error.code === "23505"
+          ? "Someone just added one of those tables. Try again."
+          : toFriendlyError(error, "table"),
+    };
   }
 
   revalidatePath("/dashboard/tables");

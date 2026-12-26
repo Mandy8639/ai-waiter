@@ -16,6 +16,15 @@ import { slugify } from "@/lib/restaurants/slug-core";
 
 const initialState: OnboardingFormState = {};
 
+const OPTIONAL_FIELDS = [
+  "description",
+  "phone",
+  "address",
+  "city",
+  "state",
+  "postalCode",
+];
+
 function Field({
   id,
   name,
@@ -150,120 +159,141 @@ export function OnboardingForm() {
       </div>
 
       <Field
-        id="description"
-        name="description"
-        label="Description (optional)"
-        errors={errors.description}
+        id="country"
+        name="country"
+        label="Country"
+        errors={errors.country}
+        hint="Decides which payment providers and tax rules your restaurant gets."
       >
-        <Textarea
-          id="description"
-          name="description"
-          rows={3}
-          value={value("description")}
-          onChange={set("description")}
-          disabled={isPending}
-        />
-      </Field>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          id="phone"
-          name="phone"
-          label="Phone (optional)"
-          errors={errors.phone}
-        >
-          <Input
-            id="phone"
-            name="phone"
-            type="tel"
-            value={value("phone")}
-            onChange={set("phone")}
-            disabled={isPending}
-          />
-        </Field>
-        <Field
-          id="address"
-          name="address"
-          label="Address (optional)"
-          errors={errors.address}
-        >
-          <Input
-            id="address"
-            name="address"
-            value={value("address")}
-            onChange={set("address")}
-            disabled={isPending}
-          />
-        </Field>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field
-          id="city"
-          name="city"
-          label="City (optional)"
-          errors={errors.city}
-        >
-          <Input
-            id="city"
-            name="city"
-            value={value("city")}
-            onChange={set("city")}
-            disabled={isPending}
-          />
-        </Field>
-        <Field
-          id="state"
-          name="state"
-          label="State (optional)"
-          errors={errors.state}
-        >
-          <Input
-            id="state"
-            name="state"
-            value={value("state")}
-            onChange={set("state")}
-            disabled={isPending}
-          />
-        </Field>
-        <Field
-          id="postalCode"
-          name="postalCode"
-          label="Postal code (optional)"
-          errors={errors.postalCode}
-        >
-          <Input
-            id="postalCode"
-            name="postalCode"
-            value={value("postalCode")}
-            onChange={set("postalCode")}
-            disabled={isPending}
-          />
-        </Field>
-        <Field
+        <NativeSelect
           id="country"
           name="country"
-          label="Country"
-          errors={errors.country}
-          hint="Decides which payment providers and tax rules your restaurant gets."
+          value={value("country") || DEFAULT_COUNTRY}
+          onChange={set("country")}
+          disabled={isPending}
         >
-          <NativeSelect
-            id="country"
-            name="country"
-            value={value("country") || DEFAULT_COUNTRY}
-            onChange={set("country")}
-            disabled={isPending}
-          >
-            {COUNTRIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
-      </div>
+          {COUNTRIES.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
 
-      <Button type="submit" disabled={isPending} className="mt-2 self-start">
+      {/* Folded: the name is all it takes to start, and ten boxes before the
+          button reads as homework. Opened when one of them was refused. */}
+      <details
+        className="group rounded-xl border px-4 py-3"
+        open={OPTIONAL_FIELDS.some((f) => errors[f]) || undefined}
+      >
+        <summary className="cursor-pointer text-sm font-medium">
+          Address, phone and description{" "}
+          <span className="text-muted-foreground font-normal">
+            (optional, you can add them later)
+          </span>
+        </summary>
+        <div className="mt-4 flex flex-col gap-6">
+          <Field
+            id="description"
+            name="description"
+            label="Description (optional)"
+            errors={errors.description}
+          >
+            <Textarea
+              id="description"
+              name="description"
+              rows={3}
+              value={value("description")}
+              onChange={set("description")}
+              disabled={isPending}
+            />
+          </Field>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              id="phone"
+              name="phone"
+              label="Phone (optional)"
+              errors={errors.phone}
+            >
+              <Input
+                id="phone"
+                name="phone"
+                type="tel"
+                value={value("phone")}
+                onChange={set("phone")}
+                disabled={isPending}
+              />
+            </Field>
+            <Field
+              id="address"
+              name="address"
+              label="Address (optional)"
+              errors={errors.address}
+            >
+              <Input
+                id="address"
+                name="address"
+                value={value("address")}
+                onChange={set("address")}
+                disabled={isPending}
+              />
+            </Field>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field
+              id="city"
+              name="city"
+              label="City (optional)"
+              errors={errors.city}
+            >
+              <Input
+                id="city"
+                name="city"
+                value={value("city")}
+                onChange={set("city")}
+                disabled={isPending}
+              />
+            </Field>
+            <Field
+              id="state"
+              name="state"
+              label="State (optional)"
+              errors={errors.state}
+            >
+              <Input
+                id="state"
+                name="state"
+                value={value("state")}
+                onChange={set("state")}
+                disabled={isPending}
+              />
+            </Field>
+            <Field
+              id="postalCode"
+              name="postalCode"
+              label="Postal code (optional)"
+              errors={errors.postalCode}
+            >
+              <Input
+                id="postalCode"
+                name="postalCode"
+                value={value("postalCode")}
+                onChange={set("postalCode")}
+                disabled={isPending}
+              />
+            </Field>
+          </div>
+        </div>
+      </details>
+
+      <Button
+        type="submit"
+        disabled={isPending}
+        size="lg"
+        className="mt-2 sm:self-start"
+      >
         {isPending ? "Creating restaurant…" : "Create restaurant"}
       </Button>
     </form>

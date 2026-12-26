@@ -138,19 +138,19 @@ export default async function AutomationsPage({
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="type-label">Guest Book</h3>
-              <div className="flex items-center gap-2">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 <form
                   action="/dashboard/automations"
                   method="get"
                   role="search"
-                  className="flex items-center gap-2"
+                  className="flex w-full items-center gap-2 sm:w-auto"
                 >
                   <Input
                     name="q"
                     defaultValue={search}
                     placeholder="Search name, phone or email"
                     aria-label="Search the Guest Book"
-                    className="w-56"
+                    className="min-w-0 flex-1 sm:w-56"
                   />
                   <button
                     type="submit"

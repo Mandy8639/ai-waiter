@@ -115,7 +115,7 @@ export default async function FeedbackPage({
             Add your Google review link in{" "}
             <Link
               href="/dashboard/settings"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-primary underline underline-offset-4"
             >
               Settings
             </Link>{" "}

@@ -62,9 +62,9 @@ const MONTHS = [
  * Growth Suite A1: "a free appetizer on your next visit" in exchange for
  * the details the restaurant needs to invite the guest back.
  *
- * Optional in every direction a card can be: it appears below the menu's
- * introduction (never instead of the menu), it is dismissible in one
- * tap, dismissing it is remembered for the rest of this browser session,
+ * Optional in every direction a card can be: it's one line until the
+ * guest taps it (open by default, its six fields stood between a hungry
+ * guest and the first dish on a phone), it is dismissible in one tap, dismissing it is remembered for the rest of this browser session,
  * and the server only renders it for a seated guest who hasn't already
  * captured during this sitting. Nothing about ordering waits on it.
  *
@@ -79,6 +79,7 @@ export function GuestCaptureCard() {
   );
   const [dismissed, setDismissed] = useState(false);
   const hidden = dismissed || dismissedFromStore;
+  const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
   const [reward, setReward] = useState<CaptureReward | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -163,6 +164,36 @@ export function GuestCaptureCard() {
     );
   }
 
+  if (!open) {
+    return (
+      <section
+        aria-label="Offer"
+        className="bg-card shadow-card flex items-center gap-1 rounded-2xl border pr-2"
+      >
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={false}
+          className="focus-visible:ring-ring/50 flex min-h-14 flex-1 items-center gap-3 rounded-2xl px-4 py-2.5 text-left focus-visible:ring-3 focus-visible:outline-none"
+        >
+          <Gift className="text-primary size-5 shrink-0" aria-hidden="true" />
+          <span className="type-body-sm flex-1 font-medium">
+            A free appetizer on your next visit
+          </span>
+          <span className="type-label text-primary shrink-0">Get it</span>
+        </button>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="No thanks"
+          className="text-muted-foreground hover:text-foreground flex size-11 shrink-0 items-center justify-center rounded-full transition-colors"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
+      </section>
+    );
+  }
+
   return (
     <section
       aria-labelledby="guest-capture-heading"
@@ -205,6 +236,9 @@ export function GuestCaptureCard() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoComplete="name"
+            // They just asked for this form, and the button they tapped
+            // is gone: focus goes where it leads.
+            autoFocus
             maxLength={100}
             disabled={pending}
           />
